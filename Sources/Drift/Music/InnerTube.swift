@@ -3,11 +3,12 @@ import WebKit
 import CryptoKit
 
 enum InnerTubeError: LocalizedError {
-    case http(Int), badJSON
+    case http(Int), badJSON, noResults
     var errorDescription: String? {
         switch self {
         case .http(let c): return "YouTube Music returned \(c)"
         case .badJSON: return "Unexpected response"
+        case .noResults: return "YouTube changed something; update Drift"
         }
     }
 }
@@ -90,7 +91,9 @@ final class InnerTube {
     }
 
     func home() async throws -> [Shelf] {
-        Parser.shelves(try await call("browse", ["browseId": "FEmusic_home"]))
+        let shelves = Parser.shelves(try await call("browse", ["browseId": "FEmusic_home"]))
+        if shelves.isEmpty { throw InnerTubeError.noResults } // parser found nothing in a 200 response
+        return shelves
     }
 
     func collection(_ id: String) async throws -> DetailData {
@@ -119,6 +122,14 @@ final class InnerTube {
             "tunerSettingValue": "AUTOMIX_SETTING_NORMAL"
         ])
         return findAll("playlistPanelVideoRenderer", in: r).compactMap { Parser.panelTrack($0 as? JSON) }
+    }
+
+    /// True only if YouTube says this song is liked; any doubt means false.
+    func isLiked(_ videoId: String) async throws -> Bool {
+        let r = try await call("next", ["videoId": videoId, "isAudioOnly": true])
+        return findAll("likeButtonRenderer", in: r).contains {
+            jget($0, "target", "videoId") as? String == videoId && jget($0, "likeStatus") as? String == "LIKE"
+        }
     }
 
     func like(_ videoId: String, _ on: Bool) async throws {

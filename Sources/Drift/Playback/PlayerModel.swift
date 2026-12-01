@@ -26,6 +26,8 @@ final class PlayerModel: ObservableObject, AudioEngineDelegate {
     var willStartPlaying: () -> Void = {}
     private let engine = AudioEngine()
     private var radioSeed: String?
+    private var loadingMore = false
+    private var likeChecked: Set<String> = []
     private var lastUserToggle = Date.distantPast
 
     init() {
@@ -76,6 +78,7 @@ final class PlayerModel: ObservableObject, AudioEngineDelegate {
         isAd = false
         engine.play(t.videoId)
         trackChanged.send(t)
+        syncLike(t)
         updateAccent(for: t)
     }
 
@@ -127,7 +130,10 @@ final class PlayerModel: ObservableObject, AudioEngineDelegate {
             index = 0
             startCurrent()
         } else if let c = current {
+            guard !loadingMore else { return }
+            loadingMore = true
             Task {
+                defer { self.loadingMore = false }
                 let more = (try? await InnerTube.shared.radio(for: c.videoId)) ?? []
                 let existing = Set(self.queue.map { $0.track.videoId })
                 let fresh = more.filter { !existing.contains($0.videoId) }
@@ -177,6 +183,14 @@ final class PlayerModel: ObservableObject, AudioEngineDelegate {
         var rest = Array(queue[(index + 1)...])
         rest.shuffle()
         queue.replaceSubrange((index + 1)..., with: rest)
+    }
+
+    /// Learn the real liked state once per track (signed-out or failure: stays unliked).
+    private func syncLike(_ t: Track) {
+        guard likeChecked.insert(t.videoId).inserted else { return }
+        Task {
+            if (try? await InnerTube.shared.isLiked(t.videoId)) == true { self.likedIds.insert(t.videoId) }
+        }
     }
 
     func toggleLike() {

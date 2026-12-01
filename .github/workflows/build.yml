@@ -19,6 +19,9 @@ jobs:
           path: .build
           key: spm-${{ runner.os }}-${{ hashFiles('Package.resolved', 'Package.swift') }}
 
+      - name: Test
+        run: swift test
+
       - name: Build Drift.app
         run: ./build.sh
 

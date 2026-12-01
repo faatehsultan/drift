@@ -45,7 +45,9 @@ gh release create "v$V" "$ZIP" "$DMG" --repo "$REPO" --title "Drift $V" --notes 
 SIG="$("$TOOLS/bin/sign_update" "$ZIP")"
 URL="https://github.com/$REPO/releases/download/v$V/Drift-$V.zip"
 DATE="$(LC_ALL=C date -u '+%a, %d %b %Y %H:%M:%S +0000')"
-cat > /tmp/drift-item.xml <<ITEM
+ITEM_F="$(mktemp)"; APPCAST_F="$(mktemp)"
+trap 'rm -f "$ITEM_F" "$APPCAST_F"' EXIT
+cat > "$ITEM_F" <<ITEM
     <item>
       <title>Version $V</title>
       <pubDate>$DATE</pubDate>
@@ -56,9 +58,9 @@ cat > /tmp/drift-item.xml <<ITEM
       <enclosure url="$URL" type="application/octet-stream" $SIG />
     </item>
 ITEM
-awk -v f=/tmp/drift-item.xml '{ print } /<!-- ITEMS -->/ { while ((getline line < f) > 0) print line }' \
-  docs/appcast.xml > /tmp/drift-appcast.xml
-mv /tmp/drift-appcast.xml docs/appcast.xml
+awk -v f="$ITEM_F" '{ print } /<!-- ITEMS -->/ { while ((getline line < f) > 0) print line }' \
+  docs/appcast.xml > "$APPCAST_F"
+mv "$APPCAST_F" docs/appcast.xml
 
 git add docs/appcast.xml
 git commit -q -m "Appcast for v$V"
