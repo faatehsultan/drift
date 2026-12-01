@@ -271,7 +271,7 @@ struct ClipboardCard: View {
     var body: some View {
         Card(action: { model.selectSection(.tools); model.selectTool(.clipboard) }) {
             VStack(alignment: .leading, spacing: 5) {
-                CardHeader(icon: "doc.on.clipboard", title: "Clipboard", color: .purple)
+                CardHeader(icon: "doc.on.clipboard", title: "Stash", color: .purple)
                 if clipboard.items.isEmpty {
                     Spacer(minLength: 0)
                     Text("Copy something").font(.system(size: 12, weight: .medium)).foregroundColor(.white)

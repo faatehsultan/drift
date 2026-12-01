@@ -60,7 +60,8 @@ struct SettingsView: View {
                 }
                 Toggle("Hide in fullscreen apps", isOn: Binding(get: { model.hideInFullscreen }, set: { model.hideInFullscreen = $0 }))
                 Toggle("Launch at login", isOn: Binding(get: { model.launchAtLogin }, set: { _ in model.toggleLaunchAtLogin() }))
-                Toggle("Keep clipboard history", isOn: Binding(get: { settings.clipboardHistory }, set: { settings.clipboardHistory = $0 }))
+                Toggle("Stash: keep clipboard history", isOn: Binding(get: { settings.clipboardHistory }, set: { settings.clipboardHistory = $0 }))
+                Toggle("Stash: paste straight into the app (⌥↩)", isOn: Binding(get: { settings.stashAutoPaste }, set: { settings.stashAutoPaste = $0 }))
             }
             Section("Media") {
                 Toggle("Control music and video playing in other apps", isOn: Binding(get: { settings.externalMedia }, set: { settings.externalMedia = $0 }))
@@ -74,6 +75,7 @@ struct SettingsView: View {
             }
             Section("Hotkeys") {
                 LabeledContent("Show or hide", value: "⌥ Space")
+                LabeledContent("Stash (clipboard)", value: "⌃⌘ V")
                 LabeledContent("Search music", value: "⌥⌘ F")
                 LabeledContent("Play or pause", value: "⌥⌘ P")
                 LabeledContent("Previous, next", value: "⌥⌘ ← →")

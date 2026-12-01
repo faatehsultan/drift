@@ -63,7 +63,7 @@ enum HomeWidget: String, CaseIterable, Identifiable, Hashable {
         case .clock: return "Clock and battery"
         case .timer: return "Timer"
         case .tray: return "Tray"
-        case .clipboard: return "Clipboard"
+        case .clipboard: return "Stash"
         }
     }
     var icon: String {
@@ -89,7 +89,7 @@ enum ToolKind: String, CaseIterable, Identifiable, Hashable {
         case .timer: return "Timer"
         case .mirror: return "Mirror"
         case .shortcuts: return "Shortcuts"
-        case .clipboard: return "Clipboard"
+        case .clipboard: return "Stash"
         }
     }
     var icon: String {
@@ -139,6 +139,7 @@ final class AppSettings: ObservableObject {
     @Published var collapseDelay: Double = 0.55 { didSet { d.set(collapseDelay, forKey: "collapseDelay") } }
     @Published var meetingLead: Int = 5 { didSet { d.set(meetingLead, forKey: "meetingLead") } }
     @Published var clipboardHistory = true { didSet { d.set(clipboardHistory, forKey: "clipboardHistory") } }
+    @Published var stashAutoPaste = true { didSet { d.set(stashAutoPaste, forKey: "stashAutoPaste") } }
     @Published var externalMedia = true { didSet { d.set(externalMedia, forKey: "externalMedia") } }
     @Published var exclusiveAudio = true { didSet { d.set(exclusiveAudio, forKey: "exclusiveAudio") } }
 
@@ -156,6 +157,7 @@ final class AppSettings: ObservableObject {
         if let v = d.object(forKey: "collapseDelay") as? Double { collapseDelay = v }
         if let v = d.object(forKey: "meetingLead") as? Int { meetingLead = v }
         if let v = d.object(forKey: "clipboardHistory") as? Bool { clipboardHistory = v }
+        if let v = d.object(forKey: "stashAutoPaste") as? Bool { stashAutoPaste = v }
         if let v = d.object(forKey: "externalMedia") as? Bool { externalMedia = v }
         if let v = d.object(forKey: "exclusiveAudio") as? Bool { exclusiveAudio = v }
     }
