@@ -20,6 +20,7 @@ final class HTTPRequestParserTests: XCTestCase {
     }
 }
 
+@MainActor
 final class AgentAuthTests: XCTestCase {
     private let ok = ["x-drift-token": "t", "host": "127.0.0.1:47823"]
 
@@ -33,6 +34,7 @@ final class AgentAuthTests: XCTestCase {
     }
 }
 
+@MainActor
 final class HookSettingsTests: XCTestCase {
     func testInstallKeepsOtherSettingsAndIsRepeatable() {
         let other: [String: Any] = ["matcher": "Bash", "hooks": [["type": "command", "command": "/x/mine.sh"]]]
