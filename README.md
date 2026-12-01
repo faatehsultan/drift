@@ -94,7 +94,7 @@ Requires macOS 13 or later on Apple silicon. Drift updates itself after that.
 
 - Pasting needs Accessibility permission, asked once. Without it, Stash just copies.
 - The pause button stops recording. Copies from password managers (1Password, Bitwarden, Keychain Access and others) and items marked concealed or transient are never saved.
-- Text only for now; images and files are coming next.
+- Stash keeps text, images (screenshots, “Copy Image”) and files. Images are saved in `~/Library/Application Support/Drift/Stash`; files are remembered by location, not copied.
 - History stays on your Mac: 50 items plus pinned. You can turn it off in Settings.
 - The Home card also shows your latest copies.
 

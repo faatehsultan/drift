@@ -17,7 +17,7 @@ struct ClipboardTool: View {
                 if clipboard.items.isEmpty {
                     MessageView(icon: "doc.on.clipboard", title: "Nothing stashed yet",
                                 subtitle: clipboard.paused ? "Paused. Press play to start recording."
-                                                           : "Copy text anywhere and it lands here. Passwords are skipped.")
+                                                           : "Copy text, images or files and they land here. Passwords are skipped.")
                 } else if clipboard.shown.isEmpty {
                     MessageView(icon: "magnifyingglass", title: "No matches", subtitle: "Esc clears the search.")
                 } else {
@@ -100,10 +100,21 @@ struct ClipRow: View {
                     .foregroundColor(.white.opacity(0.35))
                     .frame(width: 22)
             }
+            switch item.kind {
+            case .image:
+                if let t = StashStore.thumb(item.id) {
+                    Image(nsImage: t).resizable().scaledToFit().frame(width: 40, height: 28)
+                        .clipShape(RoundedRectangle(cornerRadius: 4))
+                }
+            case .files:
+                Image(nsImage: NSWorkspace.shared.icon(forFile: item.paths.first ?? "")).resizable().frame(width: 22, height: 22)
+            case .text:
+                EmptyView()
+            }
             Text(item.text.trimmingCharacters(in: .whitespacesAndNewlines))
                 .font(.system(size: 12))
                 .foregroundColor(.white)
-                .lineLimit(2)
+                .lineLimit(item.kind == .text ? 2 : 1)
             Spacer(minLength: 6)
             if item.pinned { Image(systemName: "pin.fill").font(.system(size: 9)).foregroundColor(.yellow) }
             Text(item.date, style: .relative).font(.system(size: 10)).foregroundColor(.white.opacity(0.35))

@@ -1,6 +1,7 @@
 import AppKit
 import SwiftUI
 import IOKit.ps
+import CryptoKit
 
 // MARK: - Notes
 
@@ -188,10 +189,100 @@ final class TimerModel: ObservableObject {
 // MARK: - Clipboard history
 
 struct ClipItem: Identifiable, Codable, Hashable {
+    enum Kind: String, Codable { case text, image, files }
+
     var id = UUID()
+    var kind = Kind.text
+    /// What the row shows and search matches: the copied text, "Image 800×600", or the file names.
     var text: String
     var date = Date()
     var pinned = false
+    /// Files: where they live. Stash keeps the paths, never a copy of the files.
+    var paths: [String] = []
+    /// Images: hash of the PNG, to spot the same image copied twice.
+    var digest: String?
+
+    init(text: String, kind: Kind = .text, paths: [String] = [], digest: String? = nil) {
+        self.text = text
+        self.kind = kind
+        self.paths = paths
+        self.digest = digest
+    }
+
+    // Older saved history has only id, text, date, pinned.
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        text = try c.decode(String.self, forKey: .text)
+        date = try c.decode(Date.self, forKey: .date)
+        pinned = try c.decode(Bool.self, forKey: .pinned)
+        kind = try c.decodeIfPresent(Kind.self, forKey: .kind) ?? .text
+        paths = try c.decodeIfPresent([String].self, forKey: .paths) ?? []
+        digest = try c.decodeIfPresent(String.self, forKey: .digest)
+    }
+
+    func sameContent(as o: ClipItem) -> Bool {
+        guard kind == o.kind else { return false }
+        switch kind {
+        case .text: return text == o.text
+        case .image: return digest == o.digest
+        case .files: return paths == o.paths
+        }
+    }
+}
+
+/// Where Stash keeps copied images: a PNG plus a small thumbnail per item.
+enum StashStore {
+    static let dir: URL = {
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        let d = base.appendingPathComponent("Drift/Stash", isDirectory: true)
+        try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true,
+                                                 attributes: [.posixPermissions: 0o700])
+        return d
+    }()
+
+    static func imageURL(_ id: UUID) -> URL { dir.appendingPathComponent("\(id).png") }
+    static func thumbURL(_ id: UUID) -> URL { dir.appendingPathComponent("\(id)-t.png") }
+
+    static func delete(_ id: UUID) {
+        try? FileManager.default.removeItem(at: imageURL(id))
+        try? FileManager.default.removeItem(at: thumbURL(id))
+    }
+
+    /// PNG bytes for whatever image is on the pasteboard, plus its pixel size.
+    static func pngFromPasteboard(_ pb: NSPasteboard) -> (data: Data, w: Int, h: Int)? {
+        var data = pb.data(forType: .png)
+        if data == nil, let tiff = pb.data(forType: .tiff), let rep = NSBitmapImageRep(data: tiff) {
+            data = rep.representation(using: .png, properties: [:])
+        }
+        guard let png = data, let rep = NSBitmapImageRep(data: png) else { return nil }
+        return (png, rep.pixelsWide, rep.pixelsHigh)
+    }
+
+    /// Saves the image and a 96 px thumbnail. Returns false if the thumbnail couldn't be made.
+    @discardableResult
+    static func save(png: Data, id: UUID) -> Bool {
+        guard (try? png.write(to: imageURL(id), options: .atomic)) != nil,
+              let img = NSImage(data: png), img.size.width > 0, img.size.height > 0 else { return false }
+        let scale = min(1, 96 / max(img.size.width, img.size.height))
+        let size = NSSize(width: max(1, img.size.width * scale), height: max(1, img.size.height * scale))
+        let thumb = NSImage(size: size)
+        thumb.lockFocus()
+        img.draw(in: NSRect(origin: .zero, size: size))
+        thumb.unlockFocus()
+        guard let tiff = thumb.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff),
+              let out = rep.representation(using: .png, properties: [:]) else { return false }
+        return (try? out.write(to: thumbURL(id), options: .atomic)) != nil
+    }
+
+    private static let thumbs = NSCache<NSUUID, NSImage>()
+
+    static func thumb(_ id: UUID) -> NSImage? {
+        if let t = thumbs.object(forKey: id as NSUUID) { return t }
+        guard let t = NSImage(contentsOf: thumbURL(id)) else { return nil }
+        thumbs.setObject(t, forKey: id as NSUUID)
+        return t
+    }
 }
 
 /// Stash: Drift's clipboard manager. History, instant search and keyboard-first picking.
@@ -268,17 +359,45 @@ final class ClipboardModel: ObservableObject {
         if let app = NSWorkspace.shared.frontmostApplication?.bundleIdentifier, Self.ignoredApps.contains(app) { return }
         let types = pb.types ?? []
         if types.contains(where: { Self.secretTypes.contains($0) }) { return }
-        guard let s = pb.string(forType: .string) else { return }
-        let trimmed = s.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, s.count < 20000 else { return }
-        var pinned = false
-        if let i = items.firstIndex(where: { $0.text == s }) {
-            pinned = items[i].pinned
-            items.remove(at: i)
+        guard var item = capture(pb) else { return }
+        if let i = items.firstIndex(where: { $0.sameContent(as: item) }) {
+            // Copied again: bring the old entry to the top and keep its pin.
+            var old = items.remove(at: i)
+            old.date = Date()
+            items.insert(old, at: 0)
+        } else {
+            if item.kind == .image {
+                guard let png = pendingPNG, StashStore.save(png: png, id: item.id) else { pendingPNG = nil; return }
+                pendingPNG = nil
+            }
+            item.date = Date()
+            items.insert(item, at: 0)
         }
-        items.insert(ClipItem(text: s, pinned: pinned), at: 0)
         trim()
         save()
+    }
+
+    private var pendingPNG: Data?
+    private static let maxImageBytes = 10_000_000
+
+    /// Files first, then text, then a bare image (a screenshot, or "Copy Image" in Preview).
+    private func capture(_ pb: NSPasteboard) -> ClipItem? {
+        pendingPNG = nil
+        let urls = (pb.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL]) ?? []
+        if !urls.isEmpty {
+            let names = urls.map { $0.lastPathComponent }
+            let label = names.count == 1 ? names[0] : "\(names[0]) + \(names.count - 1) more"
+            return ClipItem(text: label, kind: .files, paths: urls.map { $0.path })
+        }
+        if let s = pb.string(forType: .string) {
+            let trimmed = s.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty, s.count < 20000 else { return nil }
+            return ClipItem(text: s)
+        }
+        guard let img = StashStore.pngFromPasteboard(pb), img.data.count <= Self.maxImageBytes else { return nil }
+        pendingPNG = img.data
+        let digest = SHA256.hash(data: img.data).map { String(format: "%02x", $0) }.joined()
+        return ClipItem(text: "Image \(img.w)×\(img.h)", kind: .image, digest: digest)
     }
 
     func togglePaused() {
@@ -290,8 +409,24 @@ final class ClipboardModel: ObservableObject {
 
     func copy(_ item: ClipItem) {
         let pb = NSPasteboard.general
-        pb.clearContents()
-        pb.setString(item.text, forType: .string)
+        switch item.kind {
+        case .text:
+            pb.clearContents()
+            pb.setString(item.text, forType: .string)
+        case .image:
+            guard let png = try? Data(contentsOf: StashStore.imageURL(item.id)) else {
+                say("That image is no longer saved."); return
+            }
+            pb.clearContents()
+            pb.setData(png, forType: .png)
+            if let tiff = NSImage(data: png)?.tiffRepresentation { pb.setData(tiff, forType: .tiff) }
+        case .files:
+            let urls = item.paths.filter { FileManager.default.fileExists(atPath: $0) }.map { URL(fileURLWithPath: $0) }
+            guard !urls.isEmpty else { say("Those files are gone."); return }
+            pb.clearContents()
+            pb.writeObjects(urls as [NSURL])
+            if urls.count < item.paths.count { say("Some files are gone; copied the rest.") }
+        }
         lastChange = pb.changeCount
         if let i = items.firstIndex(where: { $0.id == item.id }) {
             let it = items.remove(at: i)
@@ -335,10 +470,12 @@ final class ClipboardModel: ObservableObject {
 
     func remove(_ item: ClipItem) {
         items.removeAll { $0.id == item.id }
+        discard([item])
         save()
     }
 
     func clear() {
+        discard(items.filter { !$0.pinned })
         withAnimation(Anim.quick) { items.removeAll { !$0.pinned } }
         save()
     }
@@ -389,11 +526,19 @@ final class ClipboardModel: ObservableObject {
 
     private func trim() {
         var unpinned = 0
+        var dropped: [ClipItem] = []
         items = items.filter { item in
             if item.pinned { return true }
             unpinned += 1
+            if unpinned > 50 { dropped.append(item) }
             return unpinned <= 50
         }
+        discard(dropped)
+    }
+
+    /// Deletes the saved image files of items leaving the history.
+    private func discard(_ gone: [ClipItem]) {
+        for i in gone where i.kind == .image { StashStore.delete(i.id) }
     }
 
     private func save() {
