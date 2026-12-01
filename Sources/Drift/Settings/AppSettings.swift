@@ -126,7 +126,7 @@ final class AppSettings: ObservableObject {
     static let shared = AppSettings()
     private let d = UserDefaults.standard
 
-    @Published var theme: Theme = .glass { didSet { d.set(theme.rawValue, forKey: "theme") } }
+    @Published var theme: Theme = .solid { didSet { d.set(theme.rawValue, forKey: "theme") } }
     @Published var sectionOrder: [NotchSection] = NotchSection.allCases { didSet { saveList(sectionOrder, "sectionOrder") } }
     @Published var hiddenSections: Set<NotchSection> = [] { didSet { saveSet(hiddenSections, "hiddenSections") } }
     @Published var widgetOrder: [HomeWidget] = HomeWidget.allCases { didSet { saveList(widgetOrder, "widgetOrder") } }
@@ -144,7 +144,7 @@ final class AppSettings: ObservableObject {
     @Published var exclusiveAudio = true { didSet { d.set(exclusiveAudio, forKey: "exclusiveAudio") } }
 
     init() {
-        theme = Theme(rawValue: d.string(forKey: "theme") ?? "") ?? .glass
+        theme = Theme(rawValue: d.string(forKey: "theme") ?? "") ?? .solid
         sectionOrder = loadList("sectionOrder")
         hiddenSections = loadSet("hiddenSections", default: [])
         widgetOrder = loadList("widgetOrder")
