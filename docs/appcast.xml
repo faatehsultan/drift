@@ -7,6 +7,15 @@
     <language>en</language>
     <!-- ITEMS -->
     <item>
+      <title>Version 1.1.1</title>
+      <pubDate>Tue, 01 Dec 2026 15:54:03 +0000</pubDate>
+      <sparkle:version>7</sparkle:version>
+      <sparkle:shortVersionString>1.1.1</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[<ul><li>Landing page: add Stash scene, clipboard mentions, black-by-default</li><li>Default theme to solid black</li><li>Merge branch 'main' of https://github.com/faatehsultan/drift</li><li>Merge pull request #3 from faatehsultan/clipboard-feature</li><li>Stash: keep images and files too</li><li>Stash: Maccy-style clipboard manager with a global hotkey</li></ul>]]></description>
+      <enclosure url="https://github.com/faatehsultan/drift/releases/download/v1.1.1/Drift-1.1.1.zip" type="application/octet-stream" sparkle:edSignature="xkPeBMkllZx3RG5SyJw2ulj9lVv9RVapJdHfJMoPxusJ/pVUZHHF2QLw2qK4cmhmTP8xYRhhtUZKJzNgl1yADg==" length="2799694" />
+    </item>
+    <item>
       <title>Version </title>
       <pubDate>Tue, 01 Dec 2026 15:49:13 +0000</pubDate>
       <sparkle:version></sparkle:version>
