@@ -7,7 +7,7 @@
 <p align="center">
   <b>Your notch, finally useful.</b><br>
   A free, open-source control center that lives in your MacBook's notch:<br>
-  music with synced lyrics, media from any app, a file tray, calendar, focus timer and AI agent approvals.
+  music with synced lyrics, media from any app, a file tray, calendar, clipboard history, focus timer and AI agent approvals.
 </p>
 
 <p align="center">
@@ -40,7 +40,8 @@ Point at the top of your screen and Drift springs out of the notch. Move away an
 | 🌐 **Any app** | Music or video playing in Chrome, Safari, Arc, Spotify or Apple Music shows up too, with play, pause, skip and seek. Drift's own player always takes priority, and only one thing plays at a time. |
 | 📥 **File tray** | Drag files onto the notch to park them. AirDrop them, merge PDFs, or convert images, PDFs, video and documents. |
 | 📅 **Calendar** | Your next meeting with a live countdown and a one-click Join for Zoom, Meet, Teams and Webex. |
-| ⏱️ **Focus tools** | Timer and Pomodoro (counting down in the notch), notes, to-dos, Shortcuts, clipboard history and a camera mirror. |
+| 📋 **Stash** | Everything you copy, one hotkey away. `⌃⌘V` opens your clipboard history in the notch with search ready. See [Stash](#stash). |
+| ⏱️ **Focus tools** | Timer and Pomodoro (counting down in the notch), notes, to-dos, Shortcuts and a camera mirror. |
 | ✨ **AI approvals** | Claude Code permission requests pop up in the notch with Allow and Deny. |
 | 🏝️ **Live activities** | Now playing, timers, meetings, charging and new files show around the camera, like the Dynamic Island. |
 | 🎨 **Make it yours** | Liquid Glass or solid black. Show, hide and reorder every section, widget, tool and live activity. |
@@ -73,6 +74,29 @@ Requires macOS 13 or later on Apple silicon. Drift updates itself after that.
 | `⌥⌘ ← / →` | Previous / next |
 | `⌥⌘ ↑ / ↓` | Volume |
 | `⌥⌘ L` | Like the current song |
+| `⌃⌘ V` | Open Stash (clipboard history) |
+
+### Stash
+
+**Everything you copy. One hotkey away.** Stash is Drift's clipboard manager, inspired by [Maccy](https://maccy.app). Press `⌃⌘V` and it opens in the notch with the search box focused. Type to search your history instantly.
+
+| Keys | Action |
+|---|---|
+| `⌃⌘ V` | Open Stash |
+| `↑ / ↓` | Move through items |
+| `↩` | Copy the selection |
+| `⌥ ↩` | Paste it straight into the app you were in |
+| `⌘ 1–9` | Copy the Nth item |
+| `⌥ 1–9` | Paste the Nth item |
+| `⌥ ⌫` | Delete an item |
+| `⌥ P` | Pin or unpin (pinned items stay on top and survive Clear) |
+| `Esc` | Clear the search, then close |
+
+- Pasting needs Accessibility permission, asked once. Without it, Stash just copies.
+- The pause button stops recording. Copies from password managers (1Password, Bitwarden, Keychain Access and others) and items marked concealed or transient are never saved.
+- Text only for now; images and files are coming next.
+- History stays on your Mac: 50 items plus pinned. You can turn it off in Settings.
+- The Home card also shows your latest copies.
 
 ## Build from source
 
@@ -117,7 +141,7 @@ Sources/Drift
 ## Privacy
 
 - No accounts, no analytics, no tracking.
-- Notes, to-dos, the tray and clipboard history stay on your Mac. Copies from password managers are never recorded.
+- Notes, to-dos, the tray and Stash clipboard history stay on your Mac. Copies from password managers are never recorded.
 - Calendar and camera stay off until you allow them.
 - Network calls go only to YouTube Music, LRCLIB (song name and artist, for lyrics) and the update feed.
 
@@ -141,6 +165,7 @@ Bug reports, ideas and pull requests are very welcome. Start with [CONTRIBUTING.
 - [mediaremote-adapter](https://github.com/ungive/mediaremote-adapter) by Jonas van den Berg for system Now Playing
 - [LRCLIB](https://lrclib.net) for lyrics
 - [ytmusicapi](https://github.com/sigma67/ytmusicapi), whose work documenting YouTube Music's API made this possible
+- [Maccy](https://maccy.app) for inspiring Stash
 - Inspired by the Dynamic Island and by notch apps like NotchNook and boring.notch
 
 See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for licenses.
