@@ -1,5 +1,6 @@
 import Foundation
 import Network
+import Security
 
 /// One permission request from Claude Code, waiting for a decision in the notch.
 struct AgentRequest: Identifiable {
@@ -24,7 +25,38 @@ final class AgentModel: ObservableObject {
 
     private var listener: NWListener?
 
-    init() { hookInstalled = Self.isHookInstalled() }
+    init() {
+        hookInstalled = Self.isHookInstalled()
+        // Older installs have a hook script without the token; refresh it so it keeps working.
+        if hookInstalled { try? Self.writeHookScript() }
+    }
+
+    // MARK: Request check
+
+    static var tokenPath: String { NSHomeDirectory() + "/.drift/token" }
+
+    /// Random secret shared with the hook script. A web page or other app can't guess it.
+    static func loadOrCreateToken() throws -> String {
+        let fm = FileManager.default
+        if let t = try? String(contentsOfFile: tokenPath, encoding: .utf8), t.count >= 32 {
+            return t.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        var bytes = [UInt8](repeating: 0, count: 32)
+        guard SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes) == errSecSuccess else {
+            throw NSError(domain: "Drift", code: 2, userInfo: [NSLocalizedDescriptionKey: "No random bytes"])
+        }
+        let token = bytes.map { String(format: "%02x", $0) }.joined()
+        try fm.createDirectory(atPath: NSHomeDirectory() + "/.drift", withIntermediateDirectories: true)
+        fm.createFile(atPath: tokenPath, contents: Data(token.utf8), attributes: [.posixPermissions: 0o600])
+        return token
+    }
+
+    /// Accept only our own hook: right token, no browser Origin, loopback Host (blocks DNS rebinding).
+    static func isAuthorized(_ headers: [String: String], token: String) -> Bool {
+        guard headers["origin"] == nil, headers["x-drift-token"] == token else { return false }
+        let host = headers["host"] ?? ""
+        return host == "127.0.0.1:\(port)" || host == "localhost:\(port)"
+    }
 
     func start() {
         guard listener == nil, let port = NWEndpoint.Port(rawValue: Self.port) else { return }
@@ -49,7 +81,8 @@ final class AgentModel: ObservableObject {
     }
 
     private func accept(_ conn: NWConnection) {
-        let http = HTTPConnection(conn) { [weak self] body, respond in
+        guard let token = try? Self.loadOrCreateToken() else { conn.cancel(); return }
+        let http = HTTPConnection(conn, authorize: { Self.isAuthorized($0, token: token) }) { [weak self] body, respond in
             DispatchQueue.main.async { self?.handle(body, respond) }
         }
         http.start()
@@ -110,30 +143,30 @@ final class AgentModel: ObservableObject {
     #!/bin/bash
     # Drift: shows Claude Code permission requests in the notch.
     # If Drift isn't running, Claude Code asks in the terminal as usual.
-    curl -s -m 115 -X POST -H 'Content-Type: application/json' -H 'Expect:' --data-binary @- http://127.0.0.1:47823/claude 2>/dev/null || echo '{}'
+    curl -s -m 115 -X POST -H 'Content-Type: application/json' -H 'Expect:' -H "X-Drift-Token: $(cat "$HOME/.drift/token" 2>/dev/null)" --data-binary @- http://127.0.0.1:47823/claude 2>/dev/null || echo '{}'
 
     """
+
+    private static func writeHookScript() throws {
+        let fm = FileManager.default
+        _ = try loadOrCreateToken()
+        try hookScript.write(toFile: hookPath, atomically: true, encoding: .utf8)
+        try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: hookPath)
+    }
 
     func installHook() {
         do {
             let fm = FileManager.default
             try fm.createDirectory(atPath: NSHomeDirectory() + "/.drift", withIntermediateDirectories: true)
-            try Self.hookScript.write(toFile: Self.hookPath, atomically: true, encoding: .utf8)
-            try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: Self.hookPath)
+            try Self.writeHookScript()
 
             var root = try Self.readSettings()
-            if fm.fileExists(atPath: Self.settingsPath) {
-                let backup = Self.settingsPath + ".drift-backup"
-                try? fm.removeItem(atPath: backup)
+            // Keep the first backup: later ones would already contain Drift's edit.
+            let backup = Self.settingsPath + ".drift-backup"
+            if fm.fileExists(atPath: Self.settingsPath), !fm.fileExists(atPath: backup) {
                 try? fm.copyItem(atPath: Self.settingsPath, toPath: backup)
             }
-            var hooks = root["hooks"] as? [String: Any] ?? [:]
-            var list = (hooks["PermissionRequest"] as? [[String: Any]] ?? []).filter { !Self.isDriftEntry($0) }
-            let handler: [String: Any] = ["type": "command", "command": Self.hookPath, "timeout": 120]
-            let entry: [String: Any] = ["matcher": "*", "hooks": [handler]]
-            list.append(entry)
-            hooks["PermissionRequest"] = list
-            root["hooks"] = hooks
+            root = Self.addingHook(to: root)
             try Self.writeSettings(root)
             hookInstalled = true
             status = "Installed. Start a new Claude Code session to use it."
@@ -144,17 +177,34 @@ final class AgentModel: ObservableObject {
 
     func uninstallHook() {
         do {
-            var root = try Self.readSettings()
-            var hooks = root["hooks"] as? [String: Any] ?? [:]
-            let list = (hooks["PermissionRequest"] as? [[String: Any]] ?? []).filter { !Self.isDriftEntry($0) }
-            if list.isEmpty { hooks.removeValue(forKey: "PermissionRequest") } else { hooks["PermissionRequest"] = list }
-            if hooks.isEmpty { root.removeValue(forKey: "hooks") } else { root["hooks"] = hooks }
+            let root = Self.removingHook(from: try Self.readSettings())
             try Self.writeSettings(root)
             hookInstalled = false
             status = "Removed."
         } catch {
             status = "Remove failed: \(error.localizedDescription)"
         }
+    }
+
+    /// Adds Drift's PermissionRequest hook and leaves every other setting and hook alone.
+    static func addingHook(to settings: [String: Any]) -> [String: Any] {
+        var root = settings
+        var hooks = root["hooks"] as? [String: Any] ?? [:]
+        var list = (hooks["PermissionRequest"] as? [[String: Any]] ?? []).filter { !isDriftEntry($0) }
+        let handler: [String: Any] = ["type": "command", "command": hookPath, "timeout": 120]
+        list.append(["matcher": "*", "hooks": [handler]])
+        hooks["PermissionRequest"] = list
+        root["hooks"] = hooks
+        return root
+    }
+
+    static func removingHook(from settings: [String: Any]) -> [String: Any] {
+        var root = settings
+        var hooks = root["hooks"] as? [String: Any] ?? [:]
+        let list = (hooks["PermissionRequest"] as? [[String: Any]] ?? []).filter { !isDriftEntry($0) }
+        if list.isEmpty { hooks.removeValue(forKey: "PermissionRequest") } else { hooks["PermissionRequest"] = list }
+        if hooks.isEmpty { root.removeValue(forKey: "hooks") } else { root["hooks"] = hooks }
+        return root
     }
 
     private static func isDriftEntry(_ entry: [String: Any]) -> Bool {
@@ -182,59 +232,5 @@ final class AgentModel: ObservableObject {
         guard let root = try? readSettings(), let hooks = root["hooks"] as? [String: Any],
               let list = hooks["PermissionRequest"] as? [[String: Any]] else { return false }
         return list.contains { isDriftEntry($0) }
-    }
-}
-
-/// Minimal HTTP/1.1: reads one request, hands over the body, writes one JSON reply.
-final class HTTPConnection {
-    private let conn: NWConnection
-    private var buffer = Data()
-    private let onRequest: (Data, @escaping (String) -> Void) -> Void
-
-    init(_ conn: NWConnection, onRequest: @escaping (Data, @escaping (String) -> Void) -> Void) {
-        self.conn = conn
-        self.onRequest = onRequest
-    }
-
-    func start() {
-        conn.start(queue: .main)
-        read()
-    }
-
-    private func read() {
-        conn.receive(minimumIncompleteLength: 1, maximumLength: 1 << 16) { [self] data, _, done, error in
-            if let data = data { self.buffer.append(data) }
-            if let body = self.parseBody() {
-                self.onRequest(body) { json in self.send(json) }
-                return
-            }
-            if done || error != nil {
-                self.conn.cancel()
-                return
-            }
-            self.read()
-        }
-    }
-
-    private func parseBody() -> Data? {
-        guard let range = buffer.range(of: Data("\r\n\r\n".utf8)) else { return nil }
-        let head = String(data: buffer.subdata(in: 0..<range.lowerBound), encoding: .utf8) ?? ""
-        var length = 0
-        for line in head.components(separatedBy: "\r\n") {
-            let parts = line.split(separator: ":", maxSplits: 1)
-            if parts.count == 2, parts[0].lowercased() == "content-length" {
-                length = Int(parts[1].trimmingCharacters(in: .whitespaces)) ?? 0
-            }
-        }
-        let start = range.upperBound
-        guard buffer.count - start >= length else { return nil }
-        return buffer.subdata(in: start..<(start + length))
-    }
-
-    private func send(_ json: String) {
-        let body = Data(json.utf8)
-        let head = "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: \(body.count)\r\nConnection: close\r\n\r\n"
-        let c = conn
-        c.send(content: Data(head.utf8) + body, completion: .contentProcessed { _ in c.cancel() })
     }
 }

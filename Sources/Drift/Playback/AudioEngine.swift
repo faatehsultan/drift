@@ -58,7 +58,10 @@ final class AudioEngine: NSObject {
         wantsPlay = true
         resumeAttempts = 0
         loadedAt = Date()
-        webView.load(URLRequest(url: URL(string: "https://music.youtube.com/watch?v=\(videoId)")!))
+        var c = URLComponents(string: "https://music.youtube.com/watch")
+        c?.queryItems = [URLQueryItem(name: "v", value: videoId)]
+        guard let url = c?.url else { wantsPlay = false; return }
+        webView.load(URLRequest(url: url))
     }
 
     func resume() {

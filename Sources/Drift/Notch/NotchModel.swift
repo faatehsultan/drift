@@ -368,6 +368,11 @@ final class NotchModel: ObservableObject {
         }
     }
 
+    func clearRecent() {
+        withAnimation(Anim.quick) { recent = [] }
+        UserDefaults.standard.removeObject(forKey: "recentSearches")
+    }
+
     func submit(_ text: String? = nil) {
         let q = (text ?? query).trimmingCharacters(in: .whitespaces)
         guard !q.isEmpty else { return }
@@ -459,7 +464,8 @@ final class NotchModel: ObservableObject {
                 let h = try await InnerTube.shared.home()
                 withAnimation(Anim.quick) { self.home = h }
             } catch {
-                self.homeError = "Couldn't load music home."
+                if case InnerTubeError.noResults = error { self.homeError = error.localizedDescription }
+                else { self.homeError = "Couldn't load music home." }
             }
             self.homeLoading = false
         }
