@@ -46,6 +46,9 @@ final class AudioEngine: NSObject {
         ucc.addUserScript(WKUserScript(source: Self.bridge, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
         window.isReleasedWhenClosed = false
         window.ignoresMouseEvents = true
+        // Keep this hidden playback window out of Mission Control / Exposé / app cycling.
+        window.collectionBehavior = [.transient, .stationary, .ignoresCycle, .canJoinAllSpaces]
+        window.sharingType = .none
         window.contentView = webView
         window.orderBack(nil)
     }
