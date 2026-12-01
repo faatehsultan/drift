@@ -102,6 +102,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let opt = optionKey
         let optCmd = optionKey | cmdKey
         hk.register(keyCode: kVK_Space, modifiers: opt) { [weak self] in self?.notch.toggleFromHotkey() }
+        hk.register(keyCode: kVK_ANSI_V, modifiers: controlKey | cmdKey) { [weak self] in self?.notch.toggleStash() }
         hk.register(keyCode: kVK_ANSI_F, modifiers: optCmd) { [weak self] in self?.notch.openSearch() }
         hk.register(keyCode: kVK_ANSI_P, modifiers: optCmd) { [weak self] in self?.model.mediaToggle() }
         hk.register(keyCode: kVK_RightArrow, modifiers: optCmd) { [weak self] in self?.model.mediaNext() }

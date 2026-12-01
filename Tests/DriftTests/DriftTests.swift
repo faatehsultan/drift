@@ -74,3 +74,20 @@ final class ParserTests: XCTestCase {
         XCTAssertTrue(Parser.search(["unexpected": "shape"]).items.isEmpty)
     }
 }
+
+final class ClipItemTests: XCTestCase {
+    func testOldSavedHistoryStillLoadsAsText() throws {
+        let old = #"[{"id":"7F0E7A5C-3B1D-4B7E-9C47-0C2B1B8B6A11","text":"hello","date":0,"pinned":true}]"#
+        let items = try JSONDecoder().decode([ClipItem].self, from: Data(old.utf8))
+        XCTAssertEqual(items.first?.kind, .text)
+        XCTAssertEqual(items.first?.text, "hello")
+        XCTAssertEqual(items.first?.pinned, true)
+    }
+
+    func testSameContentPerKind() {
+        XCTAssertTrue(ClipItem(text: "a").sameContent(as: ClipItem(text: "a")))
+        XCTAssertFalse(ClipItem(text: "a").sameContent(as: ClipItem(text: "a", kind: .files, paths: ["/a"])))
+        XCTAssertTrue(ClipItem(text: "x", kind: .image, digest: "d1").sameContent(as: ClipItem(text: "y", kind: .image, digest: "d1")))
+        XCTAssertFalse(ClipItem(text: "x", kind: .files, paths: ["/a"]).sameContent(as: ClipItem(text: "x", kind: .files, paths: ["/b"])))
+    }
+}

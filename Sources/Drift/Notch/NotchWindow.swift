@@ -85,8 +85,18 @@ final class NotchWindowController {
         if let m = NSEvent.addLocalMonitorForEvents(matching: .keyDown, handler: { [weak self] e in
             guard let self = self, self.model.state == .expanded else { return e }
             if e.keyCode == 53 { self.model.escape(); return nil }
+            if self.model.handleStashKey(e) { return nil }
             return e
         }) { monitors.append(m) }
+
+        // After pasting, hand keyboard focus back to the app the user was in.
+        model.clipboard.releaseFocus = { [weak self] in
+            guard let self = self else { return }
+            self.panel.makeFirstResponder(nil)
+            self.panel.orderOut(nil)
+            self.panel.orderFrontRegardless()
+            NotchSpace.shared.add(self.panel)
+        }
 
         model.$state.sink { [weak self] s in self?.stateChanged(s) }.store(in: &cancellables)
 
@@ -188,6 +198,11 @@ final class NotchWindowController {
 
     func toggleFromHotkey() {
         model.toggle()
+        if model.state == .expanded { panel.makeKey() }
+    }
+
+    func toggleStash() {
+        model.toggleStash()
         if model.state == .expanded { panel.makeKey() }
     }
 

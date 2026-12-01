@@ -132,6 +132,7 @@ final class NotchModel: ObservableObject {
             self.peek(.meeting(e.title))
         }
 
+        clipboard.closeNotch = { [weak self] in self?.collapse() }
         $query.dropFirst().removeDuplicates().sink { [weak self] q in self?.queryChanged(q) }.store(in: &cancellables)
         agent.start()
         setUpExternalMedia()
@@ -320,8 +321,23 @@ final class NotchModel: ObservableObject {
         if t == .shortcuts { shortcuts.loadIfNeeded() }
     }
 
+    var stashVisible: Bool { state == .expanded && section == .tools && tool == .clipboard && settings.clipboardHistory }
+
+    /// The Stash hotkey: open on Stash with the search box ready, or close if it is already showing.
+    func toggleStash() {
+        if stashVisible { collapse(); return }
+        clipboard.query = ""
+        expand(pinned: true)
+        selectSection(.tools)
+        selectTool(.clipboard)
+        clipboard.focusToken += 1
+    }
+
+    func handleStashKey(_ e: NSEvent) -> Bool { stashVisible && clipboard.handleKey(e) }
+
     func escape() {
         if showingApproval { return }
+        if stashVisible && !clipboard.query.isEmpty { clipboard.query = ""; return }
         if section == .music && tab == .library && !homeRoute.isEmpty { back(); return }
         if section == .music && tab == .search && !searchRoute.isEmpty { back(); return }
         collapse()
