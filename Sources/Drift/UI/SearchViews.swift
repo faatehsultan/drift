@@ -113,6 +113,11 @@ struct NativeSearchField: NSViewRepresentable {
                 model.submit()
                 return true
             }
+            // Esc empties the field first; with nothing typed it falls through (closes the notch).
+            if commandSelector == #selector(NSResponder.cancelOperation(_:)), !model.query.isEmpty {
+                model.query = ""
+                return true
+            }
             return false
         }
     }
@@ -131,7 +136,15 @@ struct SuggestionsView: View {
                     }
                 }
                 if !model.recent.isEmpty {
-                    SectionLabel("Recent")
+                    HStack {
+                        SectionLabel("Recent")
+                        Spacer()
+                        Button("Clear") { model.clearRecent() }
+                            .buttonStyle(.plain)
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundColor(.white.opacity(0.5))
+                            .padding(.trailing, 4)
+                    }
                     ForEach(model.recent, id: \.self) { s in
                         TextRow(icon: "clock", text: s, trailing: nil) { model.submit(s) }
                     }

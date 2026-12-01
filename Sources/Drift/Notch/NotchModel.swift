@@ -368,6 +368,11 @@ final class NotchModel: ObservableObject {
         }
     }
 
+    func clearRecent() {
+        withAnimation(Anim.quick) { recent = [] }
+        UserDefaults.standard.removeObject(forKey: "recentSearches")
+    }
+
     func submit(_ text: String? = nil) {
         let q = (text ?? query).trimmingCharacters(in: .whitespaces)
         guard !q.isEmpty else { return }
