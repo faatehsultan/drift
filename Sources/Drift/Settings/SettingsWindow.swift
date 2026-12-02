@@ -34,6 +34,7 @@ struct SettingsView: View {
         TabView {
             general.tabItem { Label("General", systemImage: "gearshape") }
             layout.tabItem { Label("Layout", systemImage: "rectangle.3.group") }
+            timeZones.tabItem { Label("Time zones", systemImage: "globe") }
             home.tabItem { Label("Home", systemImage: "square.grid.2x2") }
             activities.tabItem { Label("Live activities", systemImage: "bolt.horizontal") }
             integrations.tabItem { Label("Integrations", systemImage: "puzzlepiece") }
@@ -81,6 +82,8 @@ struct SettingsView: View {
                 LabeledContent("Previous, next", value: "⌥⌘ ← →")
                 LabeledContent("Volume", value: "⌥⌘ ↑ ↓")
                 LabeledContent("Like", value: "⌥⌘ L")
+                LabeledContent("World clocks", value: "⌃⌥ T")
+                LabeledContent("Next Mac time zone", value: "⌃⌥ Z")
             }
         }
         .formStyle(.grouped)
@@ -120,6 +123,8 @@ struct SettingsView: View {
         }
         .formStyle(.grouped)
     }
+
+    private var timeZones: some View { TimeZonesSettings(settings: settings) }
 
     private var home: some View {
         Form {
@@ -196,5 +201,174 @@ struct SettingsView: View {
         case .denied: return "Access denied"
         case .unknown: return "Not connected"
         }
+    }
+}
+
+struct TimeZonesSettings: View {
+    @ObservedObject var settings: AppSettings
+    @ObservedObject var switcher = ZoneSwitcher.shared
+    @ObservedObject private var search = ZoneSearch.shared
+
+    private static let popular = ["America/Los_Angeles", "America/New_York", "America/Chicago", "America/Sao_Paulo",
+                                  "Europe/London", "Europe/Berlin", "Asia/Dubai", "Asia/Karachi",
+                                  "Asia/Kolkata", "Asia/Singapore", "Asia/Tokyo", "Australia/Sydney"]
+
+    var body: some View {
+        Form {
+            Section {
+                if settings.zones.isEmpty {
+                    VStack(spacing: 6) {
+                        Image(systemName: "globe.europe.africa.fill").font(.system(size: 26)).foregroundColor(.accentColor)
+                        Text("No time zones yet").font(.headline)
+                        Text("Search for a city, state or zone like PST below, or tap a popular place.")
+                            .font(.caption).foregroundColor(.secondary).multilineTextAlignment(.center)
+                    }
+                    .frame(maxWidth: .infinity).padding(.vertical, 12)
+                } else {
+                    List {
+                        ForEach(settings.zones) { z in row(z) }
+                            .onMove { settings.zones.move(fromOffsets: $0, toOffset: $1) }
+                    }
+                    .frame(height: min(max(CGFloat(settings.zones.count) * 34 + 8, 60), 210))
+                }
+            } header: {
+                Text(settings.zones.isEmpty ? "Your time zones" : "Your time zones · \(settings.notchZones.count) of 3 shown in the notch")
+            }
+
+            Section("Add a city, state or time zone") {
+                NativeSettingsField(text: search.query, placeholder: "Search: Woodbridge VA, Virginia, PST, Karachi…", search: true,
+                                    onChange: { search.query = $0 },
+                                    onSubmit: { if let c = search.results.first { add(c) } })
+                    .frame(height: 24)
+
+                if search.query.isEmpty {
+                    Text("Popular").font(.caption).foregroundColor(.secondary)
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), spacing: 8)], alignment: .leading, spacing: 8) {
+                        ForEach(Self.popular.filter { id in !settings.zones.contains { $0.tzID == id } }, id: \.self) { id in
+                            Button { add(ZoneCandidate(tzID: id, label: ZoneEntry.city(id), detail: "")) } label: {
+                                HStack(spacing: 4) {
+                                    Image(systemName: "plus").font(.system(size: 9, weight: .bold))
+                                    Text(ZoneEntry.city(id)).lineLimit(1)
+                                }
+                                .font(.system(size: 12))
+                                .padding(.horizontal, 10).padding(.vertical, 5)
+                                .frame(maxWidth: .infinity)
+                                .background(Capsule().fill(Color.primary.opacity(0.1)))
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                } else {
+                    dropdown
+                }
+            }
+
+            Section("Pressing ⌃⌥ T") {
+                Picker("Shows", selection: Binding(get: { settings.worldStyle }, set: { settings.worldStyle = $0 })) {
+                    ForEach(WorldStyle.allCases, id: \.self) { Text($0.title).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                Text(styleHelp).font(.caption).foregroundColor(.secondary)
+                if settings.worldStyle != .open {
+                    Toggle("Hide on its own after 8 seconds", isOn: Binding(get: { settings.worldAutoHide }, set: { settings.worldAutoHide = $0 }))
+                }
+            }
+
+            Section("Change this Mac's time zone from a hotkey (⌃⌥ Z)") {
+                HStack {
+                    Label(switcher.enabled ? "Allowed" : "Not allowed yet",
+                          systemImage: switcher.enabled ? "checkmark.circle.fill" : "lock.fill")
+                        .foregroundColor(switcher.enabled ? .green : .primary)
+                    Spacer()
+                    Button(switcher.enabled ? "Turn off" : "Allow…") { switcher.setUp(!switcher.enabled) }
+                        .disabled(switcher.busy)
+                }
+                Text("Changing the time zone needs administrator rights. Allowing it asks for your password once and installs a small helper that can only set the time zone. Also turn off “Set time zone automatically” in System Settings → General → Date & Time, or macOS will switch it back.")
+                    .font(.caption).foregroundColor(.secondary)
+                if !switcher.status.isEmpty { Text(switcher.status).font(.caption).foregroundColor(.orange) }
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    private var styleHelp: String {
+        switch settings.worldStyle {
+        case .inNotch: return "The notch keeps its height and widens, like when music plays, with your zones on either side. Stays until you press the hotkey again."
+        case .compact: return "Drops a slim strip with your zones below the notch. Press again to hide."
+        case .open: return "Opens the notch on World clock with every zone listed. Press again to close."
+        }
+    }
+
+    // MARK: Pieces
+
+    private func row(_ z: ZoneEntry) -> some View {
+        let on = settings.isInNotch(z)
+        let full = !on && settings.notchZones.count >= 3
+        return HStack(spacing: 10) {
+            Image(systemName: "line.3.horizontal").foregroundColor(.secondary)
+            NativeSettingsField(text: z.label, placeholder: "Name", onChange: { new in
+                if let i = settings.zones.firstIndex(where: { $0.id == z.id }) { settings.zones[i].label = new }
+            })
+            .frame(width: 130, height: 20)
+            Text(z.detail.isEmpty ? z.tzID : "\(z.detail) · \(z.abbreviation)")
+                .font(.caption).foregroundColor(.secondary).lineLimit(1)
+            Spacer(minLength: 4)
+            Button { settings.toggleNotch(z) } label: {
+                Label(on ? "In notch" : "Show", systemImage: on ? "checkmark.circle.fill" : "circle")
+                    .font(.caption).foregroundColor(on ? .accentColor : .secondary)
+            }
+            .buttonStyle(.borderless)
+            .disabled(full)
+            .help(full ? "The notch shows up to 3. Turn one off first." : "Show this zone in the notch")
+            Button { settings.zones.removeAll { $0.id == z.id } } label: { Image(systemName: "minus.circle.fill") }
+                .buttonStyle(.borderless).foregroundColor(.secondary)
+        }
+    }
+
+    private var dropdown: some View {
+        VStack(spacing: 0) {
+            if search.results.isEmpty {
+                Text(search.searching ? "Searching…" : "No match. Try a city (Woodbridge VA), a state, or a zone like PST.")
+                    .font(.caption).foregroundColor(.secondary).padding(10)
+            } else {
+                ForEach(Array(search.results.enumerated()), id: \.element.id) { i, c in
+                    if i > 0 { Divider() }
+                    Button { add(c) } label: {
+                        let z = c.entry
+                        HStack(spacing: 10) {
+                            Image(systemName: "mappin.circle.fill").foregroundColor(.accentColor)
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(c.label)
+                                if !c.detail.isEmpty { Text(c.detail).font(.caption).foregroundColor(.secondary).lineLimit(1) }
+                            }
+                            Spacer()
+                            VStack(alignment: .trailing, spacing: 1) {
+                                Text(z.time(Date())).font(.system(size: 13, weight: .medium).monospacedDigit())
+                                Text("\(z.abbreviation) · \(z.offset(Date()))").font(.caption2).foregroundColor(.secondary)
+                            }
+                            Image(systemName: "plus.circle.fill").foregroundColor(.accentColor)
+                        }
+                        .padding(.horizontal, 10).padding(.vertical, 6)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+                if search.searching {
+                    Text("Looking for more places…").font(.caption2).foregroundColor(.secondary).padding(.vertical, 6)
+                } else {
+                    Text("Press Return to add the first result").font(.caption2).foregroundColor(.secondary).padding(.vertical, 6)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .background(RoundedRectangle(cornerRadius: 10).fill(Color.primary.opacity(0.06)))
+        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.primary.opacity(0.12)))
+    }
+
+    private func add(_ c: ZoneCandidate) {
+        withAnimation { settings.zones.append(c.entry) }
+        // New zones fill the notch until it's full, so the first adds just show up.
+        if settings.notchIDs != nil, settings.notchZones.count < 3, let z = settings.zones.last { settings.toggleNotch(z) }
+        search.query = ""
     }
 }

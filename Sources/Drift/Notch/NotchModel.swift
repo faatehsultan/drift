@@ -11,11 +11,19 @@ enum PeekKind: Equatable {
     case tray(Int)
     case timer(String)
     case meeting(String)
+    case world
 }
 
 /// What the collapsed notch shows on its sides, highest priority first.
 enum LiveActivity: Equatable {
-    case idle, agent, timer, meeting(CalEvent), music
+    case idle, agent, timer, meeting(CalEvent), music, world, flash(Flash)
+}
+
+/// A brief message shown inside the collapsed notch: one text each side of the hardware notch.
+struct Flash: Equatable {
+    var left: String
+    var right: String
+    var ok = true
 }
 
 enum MediaSource: Equatable { case drift, external }
@@ -37,6 +45,9 @@ final class NotchModel: ObservableObject {
     @Published var tab: MusicTab = .player
     @Published var tool: ToolKind = .notes
     @Published var pinned = false
+    /// Clocks shown on the sides of the collapsed notch, until dismissed.
+    @Published var inNotchClocks = false
+    @Published var flash: Flash?
     @Published var notchSize = CGSize(width: 185, height: 32)
     @Published var hasNotch = true
 
@@ -87,6 +98,8 @@ final class NotchModel: ObservableObject {
 
     private var cancellables = Set<AnyCancellable>()
     private var peekTask: Task<Void, Never>?
+    private var worldTask: Task<Void, Never>?
+    private var flashTask: Task<Void, Never>?
     private var suggestTask: Task<Void, Never>?
     private var searchTask: Task<Void, Never>?
     private var suppressQueryChange = false
@@ -144,6 +157,8 @@ final class NotchModel: ObservableObject {
 
     var liveActivity: LiveActivity {
         if showingApproval { return .agent }
+        if let f = flash, state == .collapsed { return .flash(f) }
+        if inNotchClocks && state == .collapsed { return .world }
         if settings.isOn(.timer) && timer.active { return .timer }
         if settings.isOn(.meetings), let e = calendar.imminent { return .meeting(e) }
         if settings.isOn(.music) && activeSource != nil { return .music }
@@ -232,14 +247,28 @@ final class NotchModel: ObservableObject {
         if settings.externalMedia { external.start() }
     }
 
+    static let worldCell: CGFloat = 78
+    static let flashSide: CGFloat = 116
+
+    /// Width of the collapsed notch while it shows clocks: the same height, widened on both sides.
+    var worldWidth: CGFloat {
+        let n = settings.notchZones.count
+        guard hasNotch else { return CGFloat(n) * Self.worldCell + 28 }
+        let side = CGFloat(max((n + 1) / 2, n / 2)) * Self.worldCell + 20
+        return notchSize.width + side * 2
+    }
+
     /// Size of the black shape (without the top flares) for the current state.
     var size: CGSize {
         let n = notchSize
         let w = Self.panelWidth
         switch state {
         case .collapsed:
+            if case .flash = liveActivity { return CGSize(width: hasNotch ? n.width + Self.flashSide * 2 : Self.flashSide * 2, height: n.height) }
+            if liveActivity == .world { return CGSize(width: worldWidth, height: n.height) }
             return liveActivity == .idle ? n : CGSize(width: n.width + 96, height: n.height)
         case .peek:
+            if peekKind == .world { return CGSize(width: 460, height: n.height + 70) }
             return CGSize(width: max(n.width + 170, 350), height: n.height + 60)
         case .expanded:
             if showingApproval { return CGSize(width: w, height: n.height + 206) }
@@ -262,16 +291,96 @@ final class NotchModel: ObservableObject {
 
     // MARK: Shape state
 
-    func peek(_ kind: PeekKind) {
-        guard state != .expanded else { return }
+    /// `force` also pulls down from the open notch; `sticky` stays until dismissed.
+    func peek(_ kind: PeekKind, sticky: Bool = false, force: Bool = false, duration: Double = 2.8) {
+        guard force ? !showingApproval : state != .expanded else { return }
+        if (worldVisible || inNotchClocks || flash != nil) && !force { return }
         if kind == .track && nowTitle == nil { return }
         peekTask?.cancel()
+        if force { pinned = false }
         peekKind = kind
         withAnimation(Anim.morph) { state = .peek }
+        guard !sticky else { return }
         peekTask = Task {
-            try? await Task.sleep(nanoseconds: 2_800_000_000)
+            try? await Task.sleep(nanoseconds: UInt64(duration * 1_000_000_000))
             guard !Task.isCancelled, self.state == .peek else { return }
             withAnimation(Anim.morph) { self.state = .collapsed }
+        }
+    }
+
+    // MARK: World clocks
+
+    var worldVisible: Bool { state == .peek && peekKind == .world }
+    /// True while a clock strip or time zone label is up, so fullscreen hiding doesn't swallow it.
+    var zonePeekActive: Bool {
+        if inNotchClocks || flash != nil { return true }
+        return state == .peek && peekKind == .world
+    }
+
+    var worldTabVisible: Bool { state == .expanded && section == .tools && tool == .worldClock }
+
+    func toggleWorld() {
+        if settings.worldStyle == .inNotch && !settings.notchZones.isEmpty {
+            worldTask?.cancel()
+            if inNotchClocks { withAnimation(Anim.morph) { inNotchClocks = false }; return }
+            guard !showingApproval else { return }
+            if state != .collapsed { withAnimation(Anim.morph) { state = .collapsed } }
+            pinned = false
+            withAnimation(Anim.morph) { inNotchClocks = true }
+            if settings.worldAutoHide {
+                worldTask = Task {
+                    try? await Task.sleep(nanoseconds: 8_000_000_000)
+                    guard !Task.isCancelled else { return }
+                    withAnimation(Anim.morph) { self.inNotchClocks = false }
+                }
+            }
+            return
+        }
+        if settings.worldStyle == .open && settings.visibleSections.contains(.tools) && settings.visibleTools.contains(.worldClock) {
+            if worldTabVisible { collapse(); return }
+            expand(pinned: true)
+            selectSection(.tools)
+            selectTool(.worldClock)
+            return
+        }
+        if worldVisible { withAnimation(Anim.morph) { state = .collapsed } }
+        else { peek(.world, sticky: !settings.worldAutoHide, force: true, duration: 8) }
+    }
+
+    /// Everything else steps aside for a moment and the notch shows `f` at its normal size.
+    func showFlash(_ f: Flash, seconds: Double = 2.2) {
+        guard !showingApproval else { return }
+        peekTask?.cancel()
+        flashTask?.cancel()
+        pinned = false
+        if state != .collapsed { withAnimation(Anim.morph) { state = .collapsed } }
+        withAnimation(Anim.morph) { flash = f }
+        flashTask = Task {
+            try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+            guard !Task.isCancelled else { return }
+            withAnimation(Anim.morph) { self.flash = nil }
+        }
+    }
+
+    /// Moves this Mac to the next saved time zone, and flashes the new one.
+    func cycleMacZone() { switchMacZone(to: nil) }
+
+    func switchMacZone(to target: ZoneEntry?) {
+        let zones = settings.zones
+        guard !zones.isEmpty else { showFlash(Flash(left: "No time zones", right: "Add in Settings", ok: false)); return }
+        let next: ZoneEntry
+        if let t = target { next = t } else {
+            // Entries can share a time zone (two cities in Virginia), so skip to one that really changes it.
+            let start = zones.firstIndex { $0.isMacZone } ?? -1
+            next = (1...zones.count).map { zones[(start + $0) % zones.count] }.first { !$0.isMacZone } ?? zones[0]
+        }
+        guard ZoneSwitcher.shared.enabled else {
+            showFlash(Flash(left: "Can't change yet", right: "Settings → Allow", ok: false), seconds: 2.8)
+            return
+        }
+        ZoneSwitcher.shared.switchTo(next.tzID) { [weak self] ok in
+            self?.showFlash(ok ? Flash(left: next.label, right: "\(next.time(Date())) \(next.abbreviation)")
+                               : Flash(left: "Couldn't change", right: "Check Settings", ok: false))
         }
     }
 

@@ -73,6 +73,7 @@ final class NotchWindowController {
         if let m = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown], handler: { [weak self] _ in
             guard let self = self else { return }
             self.dragBaseline = NSPasteboard(name: .drag).changeCount
+            if self.model.worldVisible { self.model.toggleWorld(); return }
             guard self.model.state == .expanded else { return }
             self.model.collapse()
         }) { monitors.append(m) }
@@ -173,10 +174,10 @@ final class NotchWindowController {
 
     private func stateChanged(_ s: NotchState) {
         panel.ignoresMouseEvents = s != .expanded
-        guard s == .collapsed else { return }
+        guard s != .expanded else { return }
         // Give keyboard focus back to whatever app the user was in.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { [weak self] in
-            guard let self = self, self.model.state == .collapsed, self.panel.isKeyWindow else { return }
+            guard let self = self, self.model.state != .expanded, self.panel.isKeyWindow else { return }
             self.panel.makeFirstResponder(nil)
             self.panel.orderOut(nil)
             self.panel.orderFrontRegardless()
@@ -206,6 +207,24 @@ final class NotchWindowController {
         if model.state == .expanded { panel.makeKey() }
     }
 
+    func toggleWorld() {
+        showPanelForHotkey()
+        model.toggleWorld()
+        DispatchQueue.main.async { [weak self] in self?.stateChanged(self?.model.state ?? .collapsed) }
+    }
+
+    func cycleMacZone() {
+        showPanelForHotkey()
+        model.cycleMacZone()
+    }
+
+    /// The clock hotkeys work even where the notch is normally hidden, like fullscreen apps.
+    private func showPanelForHotkey() {
+        guard !panel.isVisible else { return }
+        panel.orderFrontRegardless()
+        NotchSpace.shared.add(panel)
+    }
+
     func openSearch() {
         model.expand(pinned: true)
         panel.makeKey()
@@ -216,7 +235,7 @@ final class NotchWindowController {
 
     func refreshVisibility() {
         guard let screen = screen else { return }
-        let hide = model.hideInFullscreen && Self.isFullscreen(on: screen)
+        let hide = model.hideInFullscreen && !model.zonePeekActive && Self.isFullscreen(on: screen)
         if hide {
             if panel.isVisible { model.collapse(); panel.orderOut(nil) }
         } else if !panel.isVisible {

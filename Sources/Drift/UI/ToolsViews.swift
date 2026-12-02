@@ -28,6 +28,7 @@ struct ToolsView: View {
                 case .mirror: MirrorTool()
                 case .shortcuts: ShortcutsTool(shortcuts: model.shortcuts)
                 case .clipboard: ClipboardTool(clipboard: model.clipboard, settings: settings)
+                case .worldClock: WorldClockTool(settings: settings) { model.switchMacZone(to: $0) }
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
