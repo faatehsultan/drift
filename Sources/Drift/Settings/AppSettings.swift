@@ -80,7 +80,7 @@ enum HomeWidget: String, CaseIterable, Identifiable, Hashable {
 }
 
 enum ToolKind: String, CaseIterable, Identifiable, Hashable {
-    case notes, todos, timer, mirror, shortcuts, clipboard
+    case notes, todos, timer, mirror, shortcuts, clipboard, worldClock
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -90,6 +90,7 @@ enum ToolKind: String, CaseIterable, Identifiable, Hashable {
         case .mirror: return "Mirror"
         case .shortcuts: return "Shortcuts"
         case .clipboard: return "Stash"
+        case .worldClock: return "World clock"
         }
     }
     var icon: String {
@@ -100,6 +101,19 @@ enum ToolKind: String, CaseIterable, Identifiable, Hashable {
         case .mirror: return "camera"
         case .shortcuts: return "square.stack.3d.up"
         case .clipboard: return "doc.on.clipboard"
+        case .worldClock: return "globe"
+        }
+    }
+}
+
+/// What ⌃⌥T does.
+enum WorldStyle: String, CaseIterable, Hashable {
+    case inNotch, compact, open
+    var title: String {
+        switch self {
+        case .inNotch: return "In the notch"
+        case .compact: return "Compact strip"
+        case .open: return "Open notch"
         }
     }
 }
@@ -141,6 +155,14 @@ final class AppSettings: ObservableObject {
     @Published var clipboardHistory = true { didSet { d.set(clipboardHistory, forKey: "clipboardHistory") } }
     @Published var stashAutoPaste = true { didSet { d.set(stashAutoPaste, forKey: "stashAutoPaste") } }
     @Published var externalMedia = true { didSet { d.set(externalMedia, forKey: "externalMedia") } }
+    @Published var zones: [ZoneEntry] = [] { didSet { saveZones() } }
+    /// Which zones the notch strip shows (max 3). nil means "the first three".
+    @Published var notchIDs: [String]? = nil {
+        didSet { if let v = notchIDs { d.set(v, forKey: "notchZoneIDs") } else { d.removeObject(forKey: "notchZoneIDs") } }
+    }
+    @Published var worldStyle: WorldStyle = .inNotch { didSet { d.set(worldStyle.rawValue, forKey: "worldStyle") } }
+    /// Clocks hide on their own after a few seconds instead of waiting for the hotkey.
+    @Published var worldAutoHide = false { didSet { d.set(worldAutoHide, forKey: "worldAutoHide") } }
     @Published var exclusiveAudio = true { didSet { d.set(exclusiveAudio, forKey: "exclusiveAudio") } }
 
     init() {
@@ -160,6 +182,28 @@ final class AppSettings: ObservableObject {
         if let v = d.object(forKey: "stashAutoPaste") as? Bool { stashAutoPaste = v }
         if let v = d.object(forKey: "externalMedia") as? Bool { externalMedia = v }
         if let v = d.object(forKey: "exclusiveAudio") as? Bool { exclusiveAudio = v }
+        notchIDs = d.stringArray(forKey: "notchZoneIDs")
+        worldStyle = WorldStyle(rawValue: d.string(forKey: "worldStyle") ?? "") ?? (d.bool(forKey: "worldExpands") ? .open : .inNotch)
+        worldAutoHide = d.bool(forKey: "worldAutoHide")
+        if let data = d.data(forKey: "zones"), let z = try? JSONDecoder().decode([ZoneEntry].self, from: data) { zones = z }
+    }
+
+    /// The notch strip has room for three.
+    var notchZones: [ZoneEntry] {
+        guard let ids = notchIDs else { return Array(zones.prefix(3)) }
+        return Array(zones.filter { ids.contains($0.id) }.prefix(3))
+    }
+
+    func isInNotch(_ z: ZoneEntry) -> Bool { notchZones.contains(z) }
+
+    func toggleNotch(_ z: ZoneEntry) {
+        var ids = notchZones.map { $0.id }
+        if let i = ids.firstIndex(of: z.id) { ids.remove(at: i) } else if ids.count < 3 { ids.append(z.id) }
+        notchIDs = ids
+    }
+
+    private func saveZones() {
+        if let data = try? JSONEncoder().encode(zones) { d.set(data, forKey: "zones") }
     }
 
     // MARK: What's visible

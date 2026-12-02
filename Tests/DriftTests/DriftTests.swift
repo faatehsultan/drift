@@ -91,3 +91,38 @@ final class ClipItemTests: XCTestCase {
         XCTAssertFalse(ClipItem(text: "x", kind: .files, paths: ["/a"]).sameContent(as: ClipItem(text: "x", kind: .files, paths: ["/b"])))
     }
 }
+
+final class WorldClockTests: XCTestCase {
+    func testDefaultLabelIsTheCity() {
+        XCTAssertEqual(ZoneEntry(tzID: "America/New_York").label, "New York")
+    }
+
+    func testOffsetBetweenZones() {
+        let z = ZoneEntry(tzID: "Asia/Kolkata")
+        let now = Date()
+        let diff = z.tz.secondsFromGMT(for: now) - TimeZone.autoupdatingCurrent.secondsFromGMT(for: now)
+        XCTAssertEqual(z.offset(now) == "Same time", diff == 0)
+    }
+
+    func testInstallScriptRejectsBadUsers() {
+        XCTAssertTrue(ZoneSwitcher.validUser("faateh.s"))
+        XCTAssertFalse(ZoneSwitcher.validUser("a b\nALL=(ALL) NOPASSWD: ALL"))
+    }
+}
+
+final class ZoneSearchTests: XCTestCase {
+    func testAbbreviationFindsPacific() {
+        XCTAssertEqual(ZoneSearch.offline("pst").first?.tzID, "America/Los_Angeles")
+    }
+
+    func testStateByNameAndAbbreviation() {
+        XCTAssertEqual(ZoneSearch.offline("va").first?.label, "Virginia")
+        XCTAssertEqual(ZoneSearch.offline("virg").first?.tzID, "America/New_York")
+    }
+
+    func testOldSavedZonesStillLoad() throws {
+        let old = #"[{"id":"Asia/Karachi","label":"Karachi"}]"#
+        let z = try JSONDecoder().decode([ZoneEntry].self, from: Data(old.utf8))
+        XCTAssertEqual(z.first?.tzID, "Asia/Karachi")
+    }
+}

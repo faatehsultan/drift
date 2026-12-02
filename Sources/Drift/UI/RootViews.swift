@@ -144,6 +144,19 @@ struct CollapsedView: View {
                 Image(systemName: "calendar").font(.system(size: 12, weight: .semibold)).foregroundColor(e.color).padding(.leading, 13)
                 Spacer(minLength: 0)
                 Text(e.countdownText).font(.system(size: 11, weight: .semibold)).foregroundColor(.white).padding(.trailing, 12)
+            case .world:
+                WorldInNotch(model: model, settings: model.settings)
+            case .flash(let f):
+                HStack(spacing: 5) {
+                    Image(systemName: f.ok ? "globe" : "exclamationmark.triangle.fill")
+                        .font(.system(size: 11, weight: .semibold)).foregroundColor(f.ok ? .green : .orange)
+                    Text(f.left).font(.system(size: 12, weight: .semibold)).foregroundColor(.white).lineLimit(1).minimumScaleFactor(0.75)
+                }
+                .padding(.horizontal, 10).frame(width: NotchModel.flashSide)
+                Spacer(minLength: 0).frame(width: model.hasNotch ? model.notchSize.width : 0)
+                Text(f.right).font(.system(size: 12, weight: .semibold, design: .rounded).monospacedDigit())
+                    .foregroundColor(.white.opacity(0.85)).lineLimit(1).minimumScaleFactor(0.75)
+                    .padding(.horizontal, 10).frame(width: NotchModel.flashSide)
             case .agent:
                 Image(systemName: "sparkles").font(.system(size: 12, weight: .bold)).foregroundColor(.orange).padding(.leading, 13)
                 Spacer(minLength: 0)
@@ -164,9 +177,9 @@ struct PeekView: View {
             CollapsedView(model: model, player: player, timer: timer)
             HStack(spacing: 12) {
                 detail
-                Spacer(minLength: 0)
+                if model.peekKind != .world { Spacer(minLength: 0) }
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, model.peekKind == .world ? 6 : 16)
             .padding(.top, 2)
             .padding(.bottom, 12)
         }
@@ -195,6 +208,8 @@ struct PeekView: View {
         case .meeting(let title):
             IconBadge("calendar", .red)
             titles("Starting soon", title)
+        case .world:
+            WorldStrip(settings: model.settings)
         }
     }
 

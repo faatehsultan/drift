@@ -59,6 +59,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         add(menu, "Settings…", #selector(openSettings), key: ",")
         add(menu, "Check for Updates…", #selector(checkForUpdates))
         add(menu, "Search   ⌥⌘F", #selector(openSearch))
+        add(menu, "World clocks   ⌃⌥T", #selector(toggleWorld))
+        add(menu, "Next Mac time zone   ⌃⌥Z", #selector(cycleZone))
         menu.addItem(.separator())
         add(menu, model.signedIn ? "Sign out of YouTube Music" : "Sign in to YouTube Music", #selector(toggleAuth))
         add(menu, "Launch at login", #selector(toggleLogin)).state = model.launchAtLogin ? .on : .off
@@ -77,6 +79,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func showNotch() { notch.toggleFromHotkey() }
     @objc private func openSearch() { notch.openSearch() }
+    @objc private func toggleWorld() { notch.toggleWorld() }
+    @objc private func cycleZone() { notch.cycleMacZone() }
     @objc private func openSettings() { settingsWindow.show() }
 
     @objc private func checkForUpdates() {
@@ -103,6 +107,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let optCmd = optionKey | cmdKey
         hk.register(keyCode: kVK_Space, modifiers: opt) { [weak self] in self?.notch.toggleFromHotkey() }
         hk.register(keyCode: kVK_ANSI_V, modifiers: controlKey | cmdKey) { [weak self] in self?.notch.toggleStash() }
+        hk.register(keyCode: kVK_ANSI_T, modifiers: controlKey | optionKey) { [weak self] in self?.notch.toggleWorld() }
+        hk.register(keyCode: kVK_ANSI_Z, modifiers: controlKey | optionKey) { [weak self] in self?.notch.cycleMacZone() }
         hk.register(keyCode: kVK_ANSI_F, modifiers: optCmd) { [weak self] in self?.notch.openSearch() }
         hk.register(keyCode: kVK_ANSI_P, modifiers: optCmd) { [weak self] in self?.model.mediaToggle() }
         hk.register(keyCode: kVK_RightArrow, modifiers: optCmd) { [weak self] in self?.model.mediaNext() }
