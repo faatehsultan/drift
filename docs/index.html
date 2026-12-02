@@ -108,7 +108,7 @@
   .menubar b { font-weight: 700; margin-right: 12px; }
 
   .notch { position: absolute; top: 0; left: 50%; transform: translateX(-50%); z-index: 3; width: 150px; height: 26px; border-radius: 0 0 14px 14px; background: #000; overflow: hidden; transition: width .55s var(--ease), height .55s var(--ease), border-radius .55s var(--ease), box-shadow .5s; }
-  .notch.live { width: 250px; }
+  .notch.live { width: var(--lw, 250px); }
   .notch.open { width: 66%; height: var(--h, 52%); border-radius: 0 0 30px 30px; box-shadow: 0 30px 90px rgba(0,0,0,0.6); background: rgba(8,7,16,0.92); backdrop-filter: blur(24px); }
   .notch.open::after { content: ""; position: absolute; inset: 0; border-radius: inherit; border: 1px solid rgba(255,255,255,0.08); border-top: 0; pointer-events: none; }
   .mini { position: absolute; top: 0; left: 0; right: 0; height: 26px; display: flex; justify-content: space-between; align-items: center; padding: 0 10px; opacity: 0; transition: opacity .3s; }
@@ -175,9 +175,19 @@
   .bx h3 { font-size: 20px; letter-spacing: -0.01em; margin: 10px 0 6px; }
   .bx p { color: var(--dim); font-size: 15px; max-width: 420px; }
   .bx .tag { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
-  .w2 { grid-column: span 2; } .w3 { grid-column: span 3; } .w4 { grid-column: span 4; }
+  .w2 { grid-column: span 2; } .w3 { grid-column: span 3; } .w4 { grid-column: span 4; } .w6 { grid-column: span 6; }
   .bx .glow { position: absolute; width: 260px; height: 260px; border-radius: 50%; filter: blur(70px); opacity: .35; right: -60px; bottom: -80px; }
   .vis { margin-top: 18px; }
+  .wz { display: flex; flex-direction: column; align-items: center; gap: 2px; line-height: 1; font-size: clamp(5px, .62vw, 7px); font-weight: 700; letter-spacing: .08em; color: rgba(255,255,255,.6); white-space: nowrap; }
+  .wz b { font-size: clamp(9px, 1.05vw, 12px); letter-spacing: 0; color: #fff; font-variant-numeric: tabular-nums; }
+  .wz b small { font-size: .62em; color: rgba(255,255,255,.6); margin-left: 1px; }
+  .wzs { display: flex; gap: clamp(8px, 1.2vw, 14px); }
+  .wflash { display: flex; align-items: center; gap: 6px; font-size: clamp(8px, .95vw, 11px); font-weight: 700; color: #fff; white-space: nowrap; }
+  .world-vis { display: flex; flex-direction: column; gap: 12px; align-items: center; margin-top: 22px; }
+  .world-vis .mini-notch { width: min(100%, 400px); height: 34px; padding: 0 16px; }
+  .world-vis .cap { font-size: 12px; color: var(--dim); margin-top: -6px; }
+  .bx.wide { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: center; }
+  @media (max-width: 800px) { .bx.wide { grid-template-columns: 1fr; } }
   .mini-notch { width: 160px; height: 30px; border-radius: 0 0 14px 14px; background: #000; display: flex; align-items: center; justify-content: space-between; padding: 0 10px; border: 1px solid var(--line); border-top: 0; }
 
   .logos { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 34px; }
@@ -305,7 +315,7 @@
     .side { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); }
     .side h4, .item small { display: none; }
     .item { flex-shrink: 0; }
-    .bento { grid-template-columns: 1fr; } .w2, .w3, .w4 { grid-column: auto; }
+    .bento { grid-template-columns: 1fr; } .w2, .w3, .w4, .w6 { grid-column: auto; }
     .split, .privacy { grid-template-columns: 1fr; }
     .nav-links { display: none; }
   }
@@ -383,6 +393,7 @@
       <div class="bx w4"><span class="tag" style="color:var(--pink)">Music</span><h3>Native YouTube Music, built in</h3><p>Search with live suggestions, browse albums and artists, edit your queue, like songs and watch synced lyrics scroll with the beat. The colors follow the album art.</p><div class="glow" style="background:var(--pink)"></div></div>
       <div class="bx w2"><span class="tag" style="color:var(--cyan)">Any app</span><h3>Detects anything playing</h3><p>Music or video in Chrome, Safari, Arc or Spotify shows up too, with play, pause, skip and seek. No clashes: one thing plays at a time.</p><div class="glow" style="background:var(--cyan)"></div></div>
       <div class="bx w4"><span class="tag" style="color:var(--green)">Stash</span><h3>Everything you copy. One hotkey away.</h3><p>Press ⌃⌘V and your clipboard history (text, images and files) opens in the notch, search box ready. Type to filter, ⌘1–⌘9 to copy, ⌥1–⌥9 to paste straight into your app. Pin what you reuse. Copies from password managers are never saved. Inspired by <a href="https://maccy.app" target="_blank" rel="noopener">Maccy</a>.</p><div class="glow" style="background:var(--green)"></div></div>
+      <div class="bx w6 wide"><div><span class="tag" style="color:var(--cyan)">World clocks</span><h3>Every client's time, right in the notch</h3><p>Juggling clients across time zones? Press ⌃⌥T and up to three of your places appear beside the camera, with the notch keeping its size. Add cities, states or zones: type <b>PST</b>, <b>Virginia</b> or <b>Woodbridge VA</b> and Drift finds it. On a call, ⌃⌥Z moves your Mac itself to the next zone, flashes the new one for a moment, and gets out of the way.</p></div><div class="world-vis"><div class="mini-notch"><span class="wzs"><span class="wz">NEW YORK<b>9:41<small>AM</small></b></span><span class="wz">LONDON<b>2:41<small>PM</small></b></span></span><span class="wz">KARACHI<b>7:41<small>PM</small></b></span></div><div class="cap">⌃⌥T · stays until you press it again</div><div class="mini-notch"><span class="wflash"><span style="color:var(--green)">🌐</span>Berlin</span><span class="wflash">3:41 PM CET</span></div><div class="cap">⌃⌥Z · your Mac's time zone, shown for a moment</div></div><div class="glow" style="background:var(--cyan)"></div></div>
       <div class="bx w2"><span class="tag" style="color:#60a5fa">Tray</span><h3>Drop files on the notch</h3><p>Park files, AirDrop them, merge PDFs, or convert images, video and docs in a click.</p><div class="glow" style="background:#60a5fa"></div></div>
       <div class="bx w2"><span class="tag" style="color:var(--red)">Calendar</span><h3>Never late again</h3><p>Your next meeting, a live countdown and a Join button for Zoom, Meet, Teams and Webex.</p><div class="glow" style="background:var(--red)"></div></div>
       <div class="bx w2"><span class="tag" style="color:var(--orange)">Focus</span><h3>Timers that live in the notch</h3><p>Timers and Pomodoro count down right beside the camera. Plus notes, to-dos, Shortcuts and a mirror.</p><div class="glow" style="background:var(--orange)"></div></div>
@@ -467,7 +478,7 @@
         <ul class="list">
           <li>Liquid Glass on macOS 26, frosted glass before that</li>
           <li>Drag to reorder sections, home widgets and tools</li>
-          <li>Global hotkeys: ⌥ Space opens it from anywhere, ⌃⌘V opens Stash</li>
+          <li>Global hotkeys: ⌥ Space opens it from anywhere, ⌃⌘V opens Stash, ⌃⌥T shows your world clocks</li>
           <li>On Macs without a notch, a sleek pill takes its place</li>
         </ul>
       </div>
@@ -502,6 +513,7 @@
       <details><summary>macOS says "Drift Not Opened". What do I do?</summary><p>Click Done, then open System Settings → Privacy &amp; Security, scroll down and click Open Anyway. You only need to do this once. Or install with one Terminal command, which skips the warning: <code>curl -fsSL https://faatehsultan.github.io/drift/install.sh | bash</code>. <a href="#" data-guide style="text-decoration:underline">See the guide</a>.</p></details>
       <details><summary>Do I need a YouTube Music account?</summary><p>No. Search and playback work without one. Sign in to see your likes, playlists and mixes.</p></details>
       <details><summary>What happens if music is playing in my browser and in Drift?</summary><p>Only one plays at a time. Starting something in Drift pauses the other app, and starting the other app pauses Drift. When both have something loaded, Drift's own player stays in front. You can turn this off in Settings → General → Media.</p></details>
+      <details><summary>Can Drift change my Mac's time zone?</summary><p>Yes. Add your zones in Settings → Time zones, click Allow… once (it asks for your password and installs a tiny helper that can only set the time zone), then press ⌃⌥Z to hop to the next one. Turn off "Set time zone automatically" in System Settings, or macOS will switch it back.</p></details>
       <details><summary>How do updates work?</summary><p>Drift checks once a day and offers new versions with release notes. You can also use Check for Updates… in the menu.</p></details>
       <details><summary>How do Claude Code approvals work?</summary><p>In Settings → Integrations, click Install hook. Permission requests then show in the notch. If Drift isn't running, Claude Code asks in the terminal as usual.</p></details>
     </div>
@@ -590,6 +602,9 @@ const scenes = [
   { id: "stash", h: "50%", icon: "📋", name: "Stash", desc: "Clipboard history, ⌃⌘V", tab: -1,
     mini: `<span style="color:#4ade80">📋</span><span class="s" style="color:#fff">⌃⌘V</span>`,
     panel: `<div class="chip" style="width:100%;margin-bottom:8px">🔍 Search your clipboard</div><div class="ev"><span class="s">⌘1</span><div class="t" style="font-size:clamp(10px,1.3vw,14px)">npm run build --release</div></div><div class="ev"><span class="s">⌘2</span><div class="t" style="font-size:clamp(10px,1.3vw,14px)">🖼 Screenshot 14.22.png</div></div><div class="ev"><span class="s">⌘3</span><div class="t" style="font-size:clamp(10px,1.3vw,14px)">📄 invoice.pdf</div></div>` },
+  { id: "world", h: "56%", lw: "370px", icon: "🌍", name: "World clocks", desc: "Client times, ⌃⌥T", tab: -1,
+    mini: `<span class="wzs"><span class="wz">NEW YORK<b>9:41<small>AM</small></b></span><span class="wz">LONDON<b>2:41<small>PM</small></b></span></span><span class="wz">KARACHI<b>7:41<small>PM</small></b></span>`,
+    panel: `<div class="ev next"><span class="c" style="background:#ffd24d"></span><div><div class="t" style="font-size:clamp(10px,1.3vw,14px)">New York</div><div class="s">Your Mac · EST</div></div><span class="t" style="margin-left:auto;font-size:clamp(10px,1.3vw,14px)">9:41 AM</span></div><div class="ev"><span class="c" style="background:#8b6cff"></span><div><div class="t" style="font-size:clamp(10px,1.3vw,14px)">London</div><div class="s">Today · +5h</div></div><span class="t" style="margin-left:auto;font-size:clamp(10px,1.3vw,14px)">2:41 PM</span></div><div class="ev"><span class="c" style="background:#4fe3ff"></span><div><div class="t" style="font-size:clamp(10px,1.3vw,14px)">Karachi</div><div class="s">Today · +10h</div></div><span class="t" style="margin-left:auto;font-size:clamp(10px,1.3vw,14px)">7:41 PM</span></div><div style="display:flex;gap:6px;margin-top:6px"><span class="chip">⌃⌥T show</span><span class="chip">⌃⌥Z next Mac time zone</span></div>` },
   { id: "calendar", h: "56%", icon: "📅", name: "Calendar", desc: "Countdown and Join", tab: 3,
     mini: `<span style="color:#ff6b6b">📅</span><span class="s" style="color:#fff;font-weight:700">in 4m</span>`,
     panel: `<div class="s" style="margin-bottom:6px">Today</div><div class="ev next"><span class="c" style="background:#ff6b6b"></span><div><div class="t" style="font-size:clamp(10px,1.3vw,14px)">Design review</div><div class="s">10:30 – 11:00 · in 4m</div></div><span class="join">▶ Join Zoom</span></div><div class="ev"><span class="c" style="background:#8b6cff"></span><div><div class="t" style="font-size:clamp(10px,1.3vw,14px)">1:1 with Sara</div><div class="s">13:00 – 13:30</div></div><span class="join" style="background:#fff">▶ Join Meet</span></div><div class="ev"><span class="c" style="background:#4fe3ff"></span><div><div class="t" style="font-size:clamp(10px,1.3vw,14px)">Team standup</div><div class="s">Tomorrow 9:30</div></div></div>` },
@@ -640,6 +655,7 @@ function show(i, fromUser) {
 
   // collapse → live activity → cursor hovers → expand
   notch.className = "notch";
+  notch.style.setProperty("--lw", s.lw || "250px");
   cursor.style.opacity = 0; cursor.style.left = "62%"; cursor.style.top = "80%";
   later(250, () => { mini.innerHTML = s.mini; notch.classList.add("live"); });
   if (s.fly) later(300, () => { fly.classList.remove("go"); void fly.offsetWidth; fly.classList.add("go"); });

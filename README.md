@@ -7,7 +7,7 @@
 <p align="center">
   <b>Your notch, finally useful.</b><br>
   A free, open-source control center that lives in your MacBook's notch:<br>
-  music with synced lyrics, media from any app, a file tray, calendar, clipboard history, focus timer and AI agent approvals.
+  music with synced lyrics, media from any app, a file tray, calendar, clipboard history, world clocks, focus timer and AI agent approvals.
 </p>
 
 <p align="center">
@@ -41,6 +41,7 @@ Point at the top of your screen and Drift springs out of the notch. Move away an
 | 📥 **File tray** | Drag files onto the notch to park them. AirDrop them, merge PDFs, or convert images, PDFs, video and documents. |
 | 📅 **Calendar** | Your next meeting with a live countdown and a one-click Join for Zoom, Meet, Teams and Webex. |
 | 📋 **Stash** | Everything you copy, one hotkey away. `⌃⌘V` opens your clipboard history in the notch with search ready. See [Stash](#stash). |
+| 🌍 **World clocks** | Working with clients in other time zones? `⌃⌥T` shows up to three of your zones right in the notch, and `⌃⌥Z` hops your Mac between them. See [World clocks](#world-clocks). |
 | ⏱️ **Focus tools** | Timer and Pomodoro (counting down in the notch), notes, to-dos, Shortcuts and a camera mirror. |
 | ✨ **AI approvals** | Claude Code permission requests pop up in the notch with Allow and Deny. |
 | 🏝️ **Live activities** | Now playing, timers, meetings, charging and new files show around the camera, like the Dynamic Island. |
@@ -75,6 +76,8 @@ Requires macOS 13 or later on Apple silicon. Drift updates itself after that.
 | `⌥⌘ ↑ / ↓` | Volume |
 | `⌥⌘ L` | Like the current song |
 | `⌃⌘ V` | Open Stash (clipboard history) |
+| `⌃⌥ T` | Show or hide your world clocks |
+| `⌃⌥ Z` | Switch this Mac to your next saved time zone |
 
 ### Stash
 
@@ -97,6 +100,36 @@ Requires macOS 13 or later on Apple silicon. Drift updates itself after that.
 - Stash keeps text, images (screenshots, “Copy Image”) and files. Images are saved in `~/Library/Application Support/Drift/Stash`; files are remembered by location, not copied.
 - History stays on your Mac: 50 items plus pinned. You can turn it off in Settings.
 - The Home card also shows your latest copies.
+
+### World clocks
+
+**Every client's time, at a glance.** Add the places you work with in **Settings → Time zones**, then press `⌃⌥T` to see them without opening anything.
+
+**Adding places.** Type in the search box and pick a result (or press `↩` for the first). It understands:
+
+| You type | You get |
+|---|---|
+| `PST`, `EDT`, `CET`, `IST`… | The zone itself, like "Pacific Time" |
+| `Virginia` or `VA` | The state, with its time zone |
+| `Woodbridge VA`, `Karachi`, `Japan` | A real place with its own label, time and zone |
+
+You can mix cities, states and zones, and rename any of them. Drag to reorder. Turn on **In notch** for up to three zones to choose what the strip shows.
+
+**What `⌃⌥T` does** (pick one in Settings → Time zones):
+
+| Style | Behavior |
+|---|---|
+| **In the notch** (default) | The notch keeps its height and widens, like when music plays, with your zones on either side of the camera. Stays until you press `⌃⌥T` again. |
+| **Compact strip** | A slim strip drops below the notch with your zones. Press again to hide. |
+| **Open notch** | Opens the notch on **Tools → World clock** with every zone listed. |
+
+An optional **Hide on its own after 8 seconds** applies to the first two. It works over fullscreen apps too.
+
+**Switching this Mac's time zone.** On a call and need your clock on the client's zone? Press `⌃⌥Z` and your Mac moves to the next saved zone, or use the Mac button on any row in **Tools → World clock**. The notch steps aside for about two seconds and shows the new zone (place, time and abbreviation) inside its normal size, then goes back to what it was doing.
+
+- Changing the system time zone needs administrator rights, so it's off until you click **Allow…** in Settings → Time zones. That asks for your password once and installs a small helper, `/usr/local/libexec/drift-set-timezone`, plus a sudoers rule for just that helper. The helper accepts a single real zone name and nothing else. **Turn off** removes both.
+- Turn off **Set time zone automatically** in System Settings → General → Date & Time, or macOS will switch it back.
+- Searching for a place uses Apple Maps. Zones, abbreviations and US states work offline.
 
 ## Build from source
 
@@ -143,7 +176,7 @@ Sources/Drift
 - No accounts, no analytics, no tracking.
 - Notes, to-dos, the tray and Stash clipboard history stay on your Mac. Copies from password managers are never recorded.
 - Calendar and camera stay off until you allow them.
-- Network calls go only to YouTube Music, LRCLIB (song name and artist, for lyrics) and the update feed.
+- Network calls go only to YouTube Music, LRCLIB (song name and artist, for lyrics), Apple Maps (only when you search for a place to add as a time zone) and the update feed.
 
 ## Roadmap
 
