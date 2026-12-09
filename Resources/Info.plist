@@ -22,6 +22,8 @@
 	<string>13.0</string>
 	<key>LSUIElement</key>
 	<true/>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>Drift talks to your earbuds over Bluetooth to switch noise cancelling modes and show their battery.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>Drift shows your upcoming meetings in the notch.</string>
 	<key>NSCalendarsUsageDescription</key>

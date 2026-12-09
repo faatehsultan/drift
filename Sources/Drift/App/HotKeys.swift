@@ -6,12 +6,13 @@ final class HotKeyCenter {
     static let shared = HotKeyCenter()
 
     private var handlers: [UInt32: () -> Void] = [:]
-    private var refs: [EventHotKeyRef] = []
+    private var refs: [UInt32: EventHotKeyRef] = [:]
+    private var groups: [String: [UInt32]] = [:]
     private var nextID: UInt32 = 1
     private var installed = false
 
     @discardableResult
-    func register(keyCode: Int, modifiers: Int, handler: @escaping () -> Void) -> Bool {
+    func register(keyCode: Int, modifiers: Int, group: String? = nil, handler: @escaping () -> Void) -> Bool {
         installIfNeeded()
         var ref: EventHotKeyRef?
         let id = EventHotKeyID(signature: OSType(0x44524654), id: nextID)
@@ -21,10 +22,19 @@ final class HotKeyCenter {
             NSLog("Drift: hotkey \(keyCode) is taken by another app (status \(status))")
             return false
         }
-        refs.append(ref)
+        refs[nextID] = ref
         handlers[nextID] = handler
+        if let group = group { groups[group, default: []].append(nextID) }
         nextID += 1
         return true
+    }
+
+    /// Frees every hotkey registered under `group`, so other apps can have those keys while a feature is off.
+    func unregister(group: String) {
+        for id in groups.removeValue(forKey: group) ?? [] {
+            if let ref = refs.removeValue(forKey: id) { UnregisterEventHotKey(ref) }
+            handlers[id] = nil
+        }
     }
 
     fileprivate func fire(_ id: UInt32) { handlers[id]?() }

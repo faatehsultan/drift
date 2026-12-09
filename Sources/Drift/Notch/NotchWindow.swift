@@ -218,6 +218,12 @@ final class NotchWindowController {
         model.cycleMacZone()
     }
 
+    /// Earbuds hotkeys flash their result in the notch, even where it is normally hidden.
+    func flash(_ f: Flash) {
+        showPanelForHotkey()
+        model.showFlash(f)
+    }
+
     /// The clock hotkeys work even where the notch is normally hidden, like fullscreen apps.
     private func showPanelForHotkey() {
         guard !panel.isVisible else { return }

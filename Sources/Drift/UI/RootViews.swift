@@ -148,8 +148,8 @@ struct CollapsedView: View {
                 WorldInNotch(model: model, settings: model.settings)
             case .flash(let f):
                 HStack(spacing: 5) {
-                    Image(systemName: f.ok ? "globe" : "exclamationmark.triangle.fill")
-                        .font(.system(size: 11, weight: .semibold)).foregroundColor(f.ok ? .green : .orange)
+                    Image(systemName: f.ok ? f.symbol : "exclamationmark.triangle.fill")
+                        .font(.system(size: 11, weight: .semibold)).foregroundColor(f.ok ? (f.tint ?? .green) : .orange)
                     Text(f.left).font(.system(size: 12, weight: .semibold)).foregroundColor(.white).lineLimit(1).minimumScaleFactor(0.75)
                 }
                 .padding(.horizontal, 10).frame(width: NotchModel.flashSide)

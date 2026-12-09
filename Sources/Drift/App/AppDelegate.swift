@@ -41,6 +41,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         setupStatusItem()
         registerHotKeys()
+
+        model.earbuds.onFlash = { [weak self] in self?.notch.flash($0) }
+        model.earbuds.onHotkeysChanged = { [weak self] in self?.registerEarbudsHotKeys() }
+        model.earbuds.start()
     }
 
     // MARK: Menu bar icon
@@ -100,6 +104,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func quit() { NSApp.terminate(nil) }
 
     // MARK: Global hotkeys
+
+    /// ⌃⌥ N and ⌃⌥ 1–4, only while the chosen earbuds can switch modes, so the keys stay free for other apps otherwise.
+    private func registerEarbudsHotKeys() {
+        HotKeyCenter.shared.unregister(group: "earbuds")
+        let modes = model.earbuds.hotkeyModes
+        guard !modes.isEmpty else { return }
+        let numbers = [kVK_ANSI_1, kVK_ANSI_2, kVK_ANSI_3, kVK_ANSI_4]
+        let mods = controlKey | optionKey
+        HotKeyCenter.shared.register(keyCode: kVK_ANSI_N, modifiers: mods, group: "earbuds") { [weak self] in
+            self?.model.earbuds.perform(.cycle)
+        }
+        for (i, m) in ListeningMode.allCases.enumerated() where modes.contains(m) {
+            HotKeyCenter.shared.register(keyCode: numbers[i], modifiers: mods, group: "earbuds") { [weak self] in
+                self?.model.earbuds.perform(.mode(m))
+            }
+        }
+    }
 
     private func registerHotKeys() {
         let hk = HotKeyCenter.shared

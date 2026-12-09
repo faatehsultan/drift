@@ -35,6 +35,7 @@ struct SettingsView: View {
             general.tabItem { Label("General", systemImage: "gearshape") }
             layout.tabItem { Label("Layout", systemImage: "rectangle.3.group") }
             timeZones.tabItem { Label("Time zones", systemImage: "globe") }
+            EarbudsSettings(earbuds: model.earbuds, settings: settings).tabItem { Label("Earbuds", systemImage: "airpodspro") }
             home.tabItem { Label("Home", systemImage: "square.grid.2x2") }
             activities.tabItem { Label("Live activities", systemImage: "bolt.horizontal") }
             integrations.tabItem { Label("Integrations", systemImage: "puzzlepiece") }

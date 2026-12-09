@@ -7,7 +7,7 @@
 <p align="center">
   <b>Your notch, finally useful.</b><br>
   A free, open-source control center that lives in your MacBook's notch:<br>
-  music with synced lyrics, media from any app, a file tray, calendar, clipboard history, world clocks, focus timer and AI agent approvals.
+  music with synced lyrics, media from any app, a file tray, calendar, clipboard history, world clocks, AirPods and earbuds control, focus timer and AI agent approvals.
 </p>
 
 <p align="center">
@@ -42,6 +42,7 @@ Point at the top of your screen and Drift springs out of the notch. Move away an
 | 📅 **Calendar** | Your next meeting with a live countdown and a one-click Join for Zoom, Meet, Teams and Webex. |
 | 📋 **Stash** | Everything you copy, one hotkey away. `⌃⌘V` opens your clipboard history in the notch with search ready. See [Stash](#stash). |
 | 🌍 **World clocks** | Working with clients in other time zones? `⌃⌥T` shows up to three of your zones right in the notch, and `⌃⌥Z` hops your Mac between them. See [World clocks](#world-clocks). |
+| 🎧 **Earbuds** | Switch noise cancelling, transparency and adaptive on AirPods and Soundcore with `⌃⌥N`, and see battery for each bud and the case. Pick your product in Settings, or request one. See [Earbuds](#earbuds). |
 | ⏱️ **Focus tools** | Timer and Pomodoro (counting down in the notch), notes, to-dos, Shortcuts and a camera mirror. |
 | ✨ **AI approvals** | Claude Code permission requests pop up in the notch with Allow and Deny. |
 | 🏝️ **Live activities** | Now playing, timers, meetings, charging and new files show around the camera, like the Dynamic Island. |
@@ -78,6 +79,28 @@ Requires macOS 13 or later on Apple silicon. Drift updates itself after that.
 | `⌃⌘ V` | Open Stash (clipboard history) |
 | `⌃⌥ T` | Show or hide your world clocks |
 | `⌃⌥ Z` | Switch this Mac to your next saved time zone |
+| `⌃⌥ N` | Next earbuds listening mode (only while earbuds are selected) |
+| `⌃⌥ 1` `2` `3` `4` | Noise Cancelling, Transparency, Off, Adaptive (as your earbuds support) |
+
+### Earbuds
+
+**Noise cancelling, one hotkey away.** Drift talks to your earbuds directly, so you can switch modes and check battery without your phone. Nothing Bluetooth runs, and macOS doesn't ask for permission, until you pick a product.
+
+1. Connect your earbuds to the Mac as usual (Drift never pairs or connects them itself).
+2. Open **Settings → Earbuds** and choose your product. Drift finds the paired device by name, or you can pick one by hand.
+3. Use **Tools → Earbuds** in the notch, or the hotkeys. Each switch flashes its result beside the camera, even over fullscreen apps.
+
+| Product | Modes | Battery |
+|---|---|---|
+| AirPods Pro 3, Pro 2, AirPods 4 (ANC) | Noise Cancelling, Transparency, Off, Adaptive | Left, right, case |
+| AirPods Pro, AirPods Max | Noise Cancelling, Transparency, Off | Left, right, case |
+| AirPods 4, 3, 2 | none (no noise control) | Left, right, case |
+| Soundcore R60i NC (and P31i) | Noise Cancelling (Manual with strength, Adaptive, Scenes), Transparency (Full, Voice focus), Off | Left, right, case |
+
+- Hotkeys only exist while your selected earbuds support them, so the keys stay free for other apps otherwise.
+- **Not in the list?** Type the model under **Not in the list?** in Settings → Earbuds and press **Request on GitHub…**. It opens a pre-filled issue in your browser that you review and submit yourself; nothing is sent from the app.
+- **Beta.** Both drivers follow reverse-engineered protocols ([OpenSCQ30](https://github.com/Oppzippy/OpenSCQ30) for Soundcore, [LibrePods](https://github.com/kavishdevar/librepods) for AirPods) and aren't yet confirmed on every device. If something's off, open an issue with the error Drift shows.
+- Adding a product that speaks an existing protocol is one line. See [docs/earbuds.md](docs/earbuds.md) for the protocols and how to add a brand.
 
 ### Stash
 
@@ -160,6 +183,7 @@ Sources/Drift
 ├── Music/      YouTube Music's internal API client and JSON parsers
 ├── Playback/   Audio engine, player and queue, media from other apps
 ├── Features/   Calendar, tray and converter, tools, lyrics, Claude Code bridge
+├── Earbuds/    Product catalog, AirPods and Soundcore drivers, protocols, notch and settings UI
 ├── Settings/   Preferences and the settings window
 └── UI/         Every screen (SwiftUI)
 ```
@@ -175,7 +199,7 @@ Sources/Drift
 
 - No accounts, no analytics, no tracking.
 - Notes, to-dos, the tray and Stash clipboard history stay on your Mac. Copies from password managers are never recorded.
-- Calendar and camera stay off until you allow them.
+- Calendar, camera and Bluetooth stay off until you allow them. Drift only talks to earbuds after you pick a product, and only to ones already connected to your Mac.
 - Network calls go only to YouTube Music, LRCLIB (song name and artist, for lyrics), Apple Maps (only when you search for a place to add as a time zone) and the update feed.
 
 ## Roadmap
@@ -184,6 +208,7 @@ Sources/Drift
 - [ ] Universal build for Intel Macs
 - [ ] Notarized builds
 - [ ] Hotkey remapping
+- [ ] More earbuds brands (request yours with the button in Settings)
 - [ ] Weather and more Home widgets
 
 Ideas welcome: [open an issue](https://github.com/faatehsultan/drift/issues/new/choose).
@@ -199,13 +224,14 @@ Bug reports, ideas and pull requests are very welcome. Start with [CONTRIBUTING.
 - [LRCLIB](https://lrclib.net) for lyrics
 - [ytmusicapi](https://github.com/sigma67/ytmusicapi), whose work documenting YouTube Music's API made this possible
 - [Maccy](https://maccy.app) for inspiring Stash
+- [OpenSCQ30](https://github.com/Oppzippy/OpenSCQ30) and [LibrePods](https://github.com/kavishdevar/librepods), whose protocol work made earbuds control possible
 - Inspired by the Dynamic Island and by notch apps like NotchNook and boring.notch
 
 See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for licenses.
 
 ## Disclaimer
 
-Drift is an independent project. It isn't affiliated with or endorsed by Apple, Google/YouTube or Anthropic. It uses YouTube Music's unofficial API, which can change at any time.
+Drift is an independent project. It isn't affiliated with or endorsed by Apple, Anker/Soundcore, Google/YouTube or Anthropic. It uses YouTube Music's unofficial API, which can change at any time.
 
 ## License
 

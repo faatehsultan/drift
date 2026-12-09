@@ -29,6 +29,7 @@ struct ToolsView: View {
                 case .shortcuts: ShortcutsTool(shortcuts: model.shortcuts)
                 case .clipboard: ClipboardTool(clipboard: model.clipboard, settings: settings)
                 case .worldClock: WorldClockTool(settings: settings) { model.switchMacZone(to: $0) }
+                case .earbuds: EarbudsTool(earbuds: model.earbuds, openSettings: model.openSettings)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
