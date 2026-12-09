@@ -80,7 +80,7 @@ enum HomeWidget: String, CaseIterable, Identifiable, Hashable {
 }
 
 enum ToolKind: String, CaseIterable, Identifiable, Hashable {
-    case notes, todos, timer, mirror, shortcuts, clipboard, worldClock
+    case notes, todos, timer, mirror, shortcuts, clipboard, worldClock, earbuds
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -91,6 +91,7 @@ enum ToolKind: String, CaseIterable, Identifiable, Hashable {
         case .shortcuts: return "Shortcuts"
         case .clipboard: return "Stash"
         case .worldClock: return "World clock"
+        case .earbuds: return "Earbuds"
         }
     }
     var icon: String {
@@ -102,6 +103,7 @@ enum ToolKind: String, CaseIterable, Identifiable, Hashable {
         case .shortcuts: return "square.stack.3d.up"
         case .clipboard: return "doc.on.clipboard"
         case .worldClock: return "globe"
+        case .earbuds: return "airpodspro"
         }
     }
 }
@@ -164,6 +166,10 @@ final class AppSettings: ObservableObject {
     /// Clocks hide on their own after a few seconds instead of waiting for the hotkey.
     @Published var worldAutoHide = false { didSet { d.set(worldAutoHide, forKey: "worldAutoHide") } }
     @Published var exclusiveAudio = true { didSet { d.set(exclusiveAudio, forKey: "exclusiveAudio") } }
+    /// nil until the user picks their earbuds in Settings. Nothing Bluetooth runs before that.
+    @Published var earbudsProductID: String? { didSet { d.set(earbudsProductID, forKey: "earbudsProductID") } }
+    /// nil means "find it by name".
+    @Published var earbudsDeviceAddress: String? { didSet { d.set(earbudsDeviceAddress, forKey: "earbudsDeviceAddress") } }
 
     init() {
         theme = Theme(rawValue: d.string(forKey: "theme") ?? "") ?? .solid
@@ -183,6 +189,8 @@ final class AppSettings: ObservableObject {
         if let v = d.object(forKey: "externalMedia") as? Bool { externalMedia = v }
         if let v = d.object(forKey: "exclusiveAudio") as? Bool { exclusiveAudio = v }
         notchIDs = d.stringArray(forKey: "notchZoneIDs")
+        earbudsProductID = d.string(forKey: "earbudsProductID")
+        earbudsDeviceAddress = d.string(forKey: "earbudsDeviceAddress")
         worldStyle = WorldStyle(rawValue: d.string(forKey: "worldStyle") ?? "") ?? (d.bool(forKey: "worldExpands") ? .open : .inNotch)
         worldAutoHide = d.bool(forKey: "worldAutoHide")
         if let data = d.data(forKey: "zones"), let z = try? JSONDecoder().decode([ZoneEntry].self, from: data) { zones = z }

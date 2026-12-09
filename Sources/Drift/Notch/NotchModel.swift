@@ -24,6 +24,8 @@ struct Flash: Equatable {
     var left: String
     var right: String
     var ok = true
+    var symbol = "globe"
+    var tint: Color?
 }
 
 enum MediaSource: Equatable { case drift, external }
@@ -90,6 +92,7 @@ final class NotchModel: ObservableObject {
     let agent = AgentModel()
     let lyrics = LyricsModel()
     let external = ExternalMediaModel()
+    lazy var earbuds = EarbudsModel(settings: settings)
 
     var openSignInWindow: () -> Void = {}
     var openSettings: () -> Void = {}
